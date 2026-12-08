@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>VisionFlow.Algorithms</RootNamespace>
+    <AssemblyName>VisionFlow.Algorithms</AssemblyName>
+    <PackageId>VisionFlow.Algorithms</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>VisualStudio</Authors>
+    <Description>VisionFlow 算法节点集合：匹配、检测、测量、标定、脚本与深度学习。</Description>
+    <RepositoryType>git</RepositoryType>
+    <!--
+      运行库选择：默认使用 CUDA 版 libtorch（含 torch_cuda.dll / cudart64*.dll / cudnn），
+      CUDA 版同样支持 CPU 推理，SAM 在无 GPU 或显卡不兼容时会自动回退 CPU。
+      如需纯 CPU 部署，生成时指定 -p:UseCudaLibtorch=false，即可切回 libtorch-cpu-win-x64。
+      两套运行库不能同时引用（包内 targets 会在生成时显式报错），因此用条件引用切换。
+      CUDA 12.8 / libtorch 2.7.1 包含 sm_120 内核，可支持 RTX 50 系列（Blackwell）。
+    -->
+    <UseCudaLibtorch Condition="'$(UseCudaLibtorch)' == ''">true</UseCudaLibtorch>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VisionFlow.Core\VisionFlow.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.29.0" />
+    <PackageReference Include="OpenCvSharp4" Version="4.9.0.20240103" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.9.0.20240103" />
+    <PackageReference Include="Emgu.CV" Version="4.9.0.5494" />
+    <PackageReference Include="Emgu.CV.runtime.windows" Version="4.9.0.5494" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+    <PackageReference Include="CsvHelper" Version="34.1.0" />
+    <PackageReference Include="TimeCrontab" Version="3.11.0" />
+    <!-- 官方 SamSharp 运行库：SAM 框提示精修默认走真实推理，无需用户手动放置 DLL。
+         这里使用 Runtime/SamSharp.dll（0.1.3 的兼容补丁版）：
+         官方 0.1.3 是按 TorchSharp 0.105.0 的
+         transforms.functional.interpolate(Tensor, long[], double[], InterpolationMode, bool?, bool)
+         六参数签名编译的；TorchSharp 0.105.2 把该签名扩成七参数
+         （多出 recompute_scale_factor），直接引用会在 postprocess_masks 抛 MissingMethodException，
+         导致掩码为空。补丁版仅把三处 interpolate 调用改为七参数并补一个 false，
+         不改变算法逻辑，从而与 libtorch 2.7.1 / CUDA 12.8 配套，支持 RTX 50 系列。 -->
+    <!-- 补丁版 SamSharp 以内容形式随项目输出（反射加载，无需编译期引用），
+         这样 UI 与测试项目通过项目引用也能拿到同一份 DLL。 -->
+    <None Include="Runtime\SamSharp.dll"
+          Link="SamSharp.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <!-- 版本配对说明：TorchSharp 0.105.2 与 libtorch 2.7.1 的原生绑定对应；
+         CUDA 12.8 / 2.7.1 含 sm_120 内核，可在 RTX 50 系列上直接用 GPU 推理。 -->
+    <PackageReference Include="TorchSharp" Version="0.105.2" />
+    <PackageReference Include="TorchVision" Version="0.105.2" />
+    <PackageReference Include="libtorch-cpu-win-x64" Version="2.7.1"
+                      Condition="'$(UseCudaLibtorch)' != 'true'" />
+    <PackageReference Include="libtorch-cuda-12.8-win-x64" Version="2.7.1"
+                      Condition="'$(UseCudaLibtorch)' == 'true'" />
+    <PackageReference Include="SkiaSharp" Version="3.119.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\ppocr_keys_v1.txt" />
+  </ItemGroup>
+
+</Project>

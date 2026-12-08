@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>VisionFlow.Sdk</RootNamespace>
+    <AssemblyName>VisionFlow.Sdk</AssemblyName>
+
+    <PackageId>VisionFlow.Sdk</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>VisualStudio</Authors>
+    <Description>VisionFlow 视觉工作流 SDK：加载工作流 JSON、运行整条流程或单个节点，并以 VisionResultData 形式返回单个或多个结构化视觉结果。</Description>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>vision;workflow;opencv;inspection;machine-vision</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VisionFlow.Core\VisionFlow.Core.csproj" />
+    <ProjectReference Include="..\VisionFlow.Algorithms\VisionFlow.Algorithms.csproj" />
+    <ProjectReference Include="..\VisionFlow.Engine\VisionFlow.Engine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,504 @@
+<UserControl x:Class="VisionFlow.UI.Views.MonitorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:behaviors="clr-namespace:VisionFlow.UI.Behaviors"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+             d:DesignHeight="900" d:DesignWidth="1400"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <Grid Margin="18,16,18,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题 -->
+        <Grid Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <materialDesign:PackIcon Kind="ChartLine"
+                                     Width="20" Height="20"
+                                     VerticalAlignment="Center"
+                                     Foreground="{DynamicResource AccentBrush}" />
+            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                <TextBlock Text="运行监控" FontSize="16" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding LastRunText}" FontSize="10.5"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{Binding StatusText}"
+                           FontSize="11"
+                           VerticalAlignment="Center"
+                           Margin="0,0,10,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <ProgressBar Width="160" Height="5"
+                             Maximum="1"
+                             Value="{Binding Progress, Mode=OneWay}"
+                             VerticalAlignment="Center"
+                             BorderThickness="0" />
+                <TextBlock Text="{Binding ProgressText}"
+                           FontSize="10.5"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           FontFamily="Consolas"
+                           Foreground="{DynamicResource AccentBrush}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 统计卡片 -->
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
+            <Border Style="{StaticResource InnerCardStyle}" Margin="0,0,10,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="总耗时" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding DurationText}" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"
+                               Foreground="{DynamicResource AccentBrush}" FontFamily="Consolas" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource InnerCardStyle}" Margin="0,0,10,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="成功节点" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding SucceededCount}" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"
+                               Foreground="{DynamicResource SuccessBrush}" FontFamily="Consolas" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource InnerCardStyle}" Margin="0,0,10,0" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="失败节点" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding FailedCount}" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"
+                               Foreground="{DynamicResource DangerBrush}" FontFamily="Consolas" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource InnerCardStyle}" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="跳过节点" FontSize="9.5" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding SkippedCount}" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"
+                               Foreground="{DynamicResource WarningBrush}" FontFamily="Consolas" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- 系统资源与 GC 监控 -->
+        <Border Grid.Row="2" Style="{StaticResource PanelCardStyle}" Padding="12" Margin="0,0,0,14">
+            <StackPanel>
+                <DockPanel Margin="4,0,0,8">
+                    <Button DockPanel.Dock="Right"
+                            Style="{StaticResource GhostButton}"
+                            Height="24"
+                            Padding="10,0"
+                            FontSize="10"
+                            Content="重置内存基线"
+                            Command="{Binding ResetMemoryBaselineCommand}" />
+                    <materialDesign:PackIcon DockPanel.Dock="Left"
+                                             Kind="Memory"
+                                             Width="16" Height="16"
+                                             VerticalAlignment="Center"
+                                             Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="系统资源 / GC 监控"
+                               Style="{StaticResource PanelHeaderText}"
+                               Margin="8,0,0,0"
+                               VerticalAlignment="Center" />
+                </DockPanel>
+
+                <UniformGrid Columns="6">
+                    <Border Style="{StaticResource InnerCardStyle}" Margin="0,0,8,0" Padding="10,7">
+                        <StackPanel>
+                            <TextBlock Text="整机 CPU" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding Resources.SystemCpuText}" FontSize="15" FontFamily="Consolas"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource InnerCardStyle}" Margin="0,0,8,0" Padding="10,7">
+                        <StackPanel>
+                            <TextBlock Text="进程 CPU" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding Resources.ProcessCpuText}" FontSize="15" FontFamily="Consolas"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource InnerCardStyle}" Margin="0,0,8,0" Padding="10,7">
+                        <StackPanel>
+                            <TextBlock Text="内存占用" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding Resources.WorkingSetText}" FontSize="15" FontFamily="Consolas"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding Resources.SystemMemoryText}" FontSize="8.5"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource InnerCardStyle}" Margin="0,0,8,0" Padding="10,7">
+                        <StackPanel>
+                            <TextBlock Text="GC 堆 / 托管" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding Resources.GcHeapText}" FontSize="15" FontFamily="Consolas"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding Resources.ManagedHeapText}" FontSize="8.5"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource InnerCardStyle}" Margin="0,0,8,0" Padding="10,7">
+                        <StackPanel>
+                            <TextBlock Text="GC 次数 0/1/2" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding Resources.GcCollectionsText}" FontSize="13" FontFamily="Consolas"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding Resources.PauseText, StringFormat=暂停 {0}}" FontSize="8.5"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource InnerCardStyle}" Padding="10,7">
+                        <StackPanel>
+                            <TextBlock Text="磁盘可用 / 总" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding Resources.DiskText}" FontSize="13" FontFamily="Consolas"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding Resources.ThreadPoolText}" FontSize="8.5"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <TextBlock Text="{Binding MemoryTrendText}"
+                           FontSize="10"
+                           Margin="4,8,0,0"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 主体 -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="380" MinWidth="320" />
+            </Grid.ColumnDefinitions>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="300" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Style="{StaticResource PanelCardStyle}" Padding="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="节点耗时 (ms)" Style="{StaticResource PanelHeaderText}" Margin="4,0,0,6" />
+                        <Grid Grid.Row="1">
+                            <lvc:CartesianChart Series="{Binding Series}"
+                                                XAxes="{Binding XAxes}"
+                                                YAxes="{Binding YAxes}"
+                                                LegendPosition="Hidden"
+                                                Background="Transparent" />
+                            <TextBlock Text="运行流程后在此查看各节点耗时"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVisibility}}" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource PanelCardStyle}" Padding="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="节点执行明细" Style="{StaticResource PanelHeaderText}" Margin="4,0,0,6" />
+                        <DataGrid Grid.Row="1"
+                                  Style="{StaticResource DataGridDark}"
+                                  ItemsSource="{Binding Document.Nodes}"
+                                  SelectedItem="{Binding Document.SelectedNode, Mode=TwoWay}">
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Setter Property="ToolTip" Value="{Binding ToolTipText}" />
+                                </Style>
+                            </DataGrid.RowStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="节点" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="类型" Binding="{Binding TypeName}" Width="120" />
+                                <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="70" />
+                                <DataGridTextColumn Header="耗时" Binding="{Binding DurationText}" Width="80" />
+                                <DataGridTextColumn Header="说明" Binding="{Binding Message}" Width="160" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Style="{StaticResource PanelCardStyle}" Padding="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right"
+                                       Text="FINAL"
+                                       FontSize="9"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBlock Text="最终结果预览" Style="{StaticResource PanelHeaderText}" Margin="4,0,0,6" />
+                        </DockPanel>
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource ImageBackdropBrush}"
+                                BorderBrush="{DynamicResource AppBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Margin="0,4,0,6"
+                                ClipToBounds="True">
+                            <Grid>
+                                <Image Source="{Binding FinalPreview}"
+                                       Stretch="Uniform"
+                                       Margin="4"
+                                       Tag="最终结果预览"
+                                       behaviors:ImagePreviewBehavior.IsEnabled="True"
+                                       RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Image.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="保存最终结果"
+                                                      Command="{Binding SaveFinalCommand}" />
+                                        </ContextMenu>
+                                    </Image.ContextMenu>
+                                </Image>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            Visibility="{Binding FinalPreview, Converter={StaticResource NullToVisibility}}">
+                                    <materialDesign:PackIcon Kind="ImageMultipleOutline"
+                                                             Width="40" Height="40"
+                                                             HorizontalAlignment="Center"
+                                                             Foreground="{DynamicResource EmptyIconBrush}" />
+                                    <TextBlock Text="暂无结果图像"
+                                               FontSize="10.5"
+                                               Margin="0,8,0,0"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- 所有节点的输出缩略图：多图像源时可并排查看每个源的输出 -->
+                        <StackPanel Grid.Row="2" Margin="0,4,0,2">
+                            <TextBlock Text="全部节点输出"
+                                       FontSize="9.5"
+                                       Margin="4,0,0,4"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding Document.Nodes}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Margin="0,0,6,0"
+                                                    Padding="3"
+                                                    Background="{DynamicResource ImageBackdropBrush}"
+                                                    BorderBrush="{DynamicResource AppBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="4"
+                                                    ToolTip="{Binding ToolTipText}"
+                                                    Visibility="{Binding PreviewBitmap, Converter={StaticResource NotNullToVisibility}}">
+                                                <StackPanel Width="86">
+                                                    <Image Source="{Binding PreviewBitmap}"
+                                                           Height="56"
+                                                           Stretch="Uniform"
+                                                           Tag="{Binding Name}"
+                                                           behaviors:ImagePreviewBehavior.IsEnabled="True"
+                                                           RenderOptions.BitmapScalingMode="HighQuality">
+                                                        <Image.ContextMenu>
+                                                            <ContextMenu>
+                                                                <MenuItem Header="保存原始图"
+                                                                          Command="{Binding SaveOriginalCommand}" />
+                                                                <MenuItem Header="保存渲染图"
+                                                                          Command="{Binding SaveRenderedCommand}" />
+                                                            </ContextMenu>
+                                                        </Image.ContextMenu>
+                                                    </Image>
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontSize="8.5"
+                                                               Margin="0,2,0,0"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               HorizontalAlignment="Center"
+                                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="3"
+                                   Text="{Binding LastSummary.Error}"
+                                   FontSize="10"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource DangerBrush}"
+                                   Visibility="{Binding LastSummary.Error, Converter={StaticResource NotNullToVisibility}}" />
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource PanelCardStyle}" Padding="12">
+                    <StackPanel>
+                        <DockPanel Margin="4,0,0,6">
+                            <Button DockPanel.Dock="Right"
+                                    Style="{StaticResource GhostButton}"
+                                    Height="22" Padding="8,0" FontSize="9.5"
+                                    Content="复制全部"
+                                    Command="{Binding Document.SelectedNode.CopyAllResultsCommand}"
+                                    ToolTip="复制节点说明、指标、输出与报错" />
+                            <TextBlock Text="所选节点结果" Style="{StaticResource PanelHeaderText}" Margin="0" />
+                        </DockPanel>
+                        <ScrollViewer MaxHeight="230"
+                                      VerticalScrollBarVisibility="Auto"
+                                      Visibility="{Binding Document.SelectedNode, Converter={StaticResource NotNullToVisibility}}">
+                            <Border Style="{StaticResource InnerCardStyle}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <TextBlock Text="{Binding Document.SelectedNode.Name}"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Document.SelectedNode.TypeName}"
+                                                   FontSize="9.5"
+                                                   Margin="8,1,0,0"
+                                                   Foreground="{DynamicResource TextMutedBrush}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Document.SelectedNode.TypeDescription}"
+                                               FontSize="9.5"
+                                               TextWrapping="Wrap"
+                                               Margin="0,0,0,6"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+
+                                    <StackPanel Visibility="{Binding Document.SelectedNode.HasResultText, Converter={StaticResource BoolToVisibility}}"
+                                                Margin="0,0,0,6">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Height="20" Padding="6,0" FontSize="9"
+                                                    Content="复制"
+                                                    Command="{Binding Document.SelectedNode.CopyResultTextCommand}" />
+                                            <TextBlock Text="Text 结果"
+                                                       FontSize="9.5"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                        </DockPanel>
+                                        <Border Background="{DynamicResource ImageBackdropBrush}"
+                                                CornerRadius="4"
+                                                Padding="6,4"
+                                                Margin="0,3,0,0">
+                                            <TextBlock Text="{Binding Document.SelectedNode.ResultText}"
+                                                       FontSize="10.5"
+                                                       FontFamily="Consolas"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Border>
+                                    </StackPanel>
+
+                                    <TextBlock Text="运行指标"
+                                               FontSize="9.5"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               Visibility="{Binding Document.SelectedNode.Metrics.Count, Converter={StaticResource HasItemsVisibility}}" />
+                                    <ItemsControl ItemsSource="{Binding Document.SelectedNode.Metrics}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2">
+                                                    <TextBlock Text="{Binding Name}" FontSize="10.5"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Text="{Binding Display}" FontSize="10.5"
+                                                               HorizontalAlignment="Right"
+                                                               FontFamily="Consolas"
+                                                               Foreground="{DynamicResource AccentBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="输出结果"
+                                               FontSize="9.5"
+                                               Margin="0,6,0,0"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               Visibility="{Binding Document.SelectedNode.HasResultOutputs, Converter={StaticResource BoolToVisibility}}" />
+                                    <ItemsControl ItemsSource="{Binding Document.SelectedNode.ResultOutputs}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="72" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Port}" FontSize="10"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="10"
+                                                               TextWrapping="Wrap"
+                                                               ToolTip="右键复制该结果"
+                                                               FontFamily="Consolas"
+                                                               Foreground="{DynamicResource AccentBrush}">
+                                                        <TextBlock.ContextMenu>
+                                                            <ContextMenu>
+                                                                <MenuItem Header="复制该结果"
+                                                                          Command="{Binding CopyCommand}" />
+                                                            </ContextMenu>
+                                                        </TextBlock.ContextMenu>
+                                                    </TextBlock>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <StackPanel Visibility="{Binding Document.SelectedNode.HasErrorText, Converter={StaticResource BoolToVisibility}}"
+                                                Margin="0,6,0,0">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Height="20" Padding="6,0" FontSize="9"
+                                                    Content="复制报错"
+                                                    Command="{Binding Document.SelectedNode.CopyErrorCommand}" />
+                                            <TextBlock Text="报错 / 说明"
+                                                       FontSize="9.5"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                        </DockPanel>
+                                        <Border Background="{DynamicResource ImageBackdropBrush}"
+                                                CornerRadius="4"
+                                                Padding="6,4"
+                                                Margin="0,3,0,0">
+                                            <TextBlock Text="{Binding Document.SelectedNode.ErrorText}"
+                                                       FontSize="10"
+                                                       FontFamily="Consolas"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource DangerBrush}" />
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </ScrollViewer>
+                        <TextBlock Text="在左侧明细表中选择节点以查看指标"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Visibility="{Binding Document.SelectedNode, Converter={StaticResource NullToVisibility}}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

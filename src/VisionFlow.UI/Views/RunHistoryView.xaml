@@ -1,0 +1,239 @@
+<UserControl x:Class="VisionFlow.UI.Views.RunHistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             d:DesignHeight="900" d:DesignWidth="1400"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <Grid Margin="18,16,18,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <materialDesign:PackIcon Kind="History"
+                                     Width="20" Height="20"
+                                     VerticalAlignment="Center"
+                                     Foreground="{DynamicResource AccentBrush}" />
+            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                <TextBlock Text="运行记录" FontSize="16" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="历史运行保存在 SQLite；失败/取消的运行可从检查点继续执行"
+                           FontSize="10"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+            </StackPanel>
+            <Button Grid.Column="2"
+                    Style="{StaticResource GhostButton}"
+                    Command="{Binding RefreshCommand}"
+                    ToolTip="重新载入历史记录">
+                <StackPanel Orientation="Horizontal">
+                    <materialDesign:PackIcon Kind="Refresh" Width="15" Height="15" Margin="0,0,5,0" />
+                    <TextBlock Text="刷新" FontSize="10.5" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="400" MinWidth="320" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource PanelCardStyle}" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="运行列表" Style="{StaticResource PanelHeaderText}" Margin="4,0,0,8" />
+                    <ListBox Grid.Row="1"
+                             Style="{StaticResource PlainListBox}"
+                             ItemsSource="{Binding Runs}"
+                             SelectedItem="{Binding SelectedRun, Mode=TwoWay}"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling"
+                             ScrollViewer.CanContentScroll="True"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Root" Background="Transparent" CornerRadius="6" Padding="1">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource InnerCardStyle}" Margin="0,0,0,6" Padding="10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="4" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="4" CornerRadius="2" Background="{Binding StatusColor}" />
+                                        <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding WorkflowName}"
+                                                       FontSize="11.5"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding CountText}"
+                                                       FontSize="9.5"
+                                                       Margin="0,2,0,0"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding StatusText}"
+                                                       FontSize="10"
+                                                       HorizontalAlignment="Right"
+                                                       Foreground="{Binding StatusColor}" />
+                                            <TextBlock Text="{Binding StartedText}"
+                                                       FontSize="9"
+                                                       Margin="0,2,0,0"
+                                                       HorizontalAlignment="Right"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource PanelCardStyle}" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right"
+                                       Text="{Binding SelectedRun.DurationText}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       FontFamily="Consolas"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock Text="{Binding SelectedRun.WorkflowName}"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding SelectedRun.Summary.RunId}"
+                                   FontSize="9.5"
+                                   Margin="0,4,0,0"
+                                   FontFamily="Consolas"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="1"
+                               Text="{Binding SelectedRun.Error}"
+                               Margin="0,10,0,0"
+                               FontSize="10.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource DangerBrush}"
+                               Visibility="{Binding SelectedRun.HasError, Converter={StaticResource BoolToVisibility}}" />
+
+                    <Grid Grid.Row="2" Margin="0,12,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="节点明细" Style="{StaticResource SectionCaption}" Margin="0,0,0,6" />
+                        <DataGrid Grid.Row="1"
+                                  Style="{StaticResource DataGridDark}"
+                                  ItemsSource="{Binding SelectedNodes}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="节点" Binding="{Binding NodeName}" Width="*" />
+                                <DataGridTextColumn Header="类型" Binding="{Binding TypeKey}" Width="130" />
+                                <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="70" />
+                                <DataGridTextColumn Header="耗时(ms)" Binding="{Binding DurationMs, StringFormat={}{0:0}}" Width="90" />
+                                <DataGridTextColumn Header="错误" Binding="{Binding Error}" Width="180" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+
+                    <StackPanel Grid.Row="3"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Margin="0,12,0,0"
+                                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                        <Button Style="{StaticResource GhostButton}"
+                                Command="{Binding LoadSelectedWorkflowCommand}"
+                                Margin="0,0,8,0"
+                                ToolTip="将该运行对应的流程定义载入编辑器">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="FileDocumentOutline" Width="15" Height="15" Margin="0,0,5,0" />
+                                <TextBlock Text="载入到编辑器" FontSize="10.5" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MaterialDesignRaisedButton}"
+                                Background="{DynamicResource AccentDimBrush}"
+                                Foreground="{DynamicResource BrandIconForegroundBrush}"
+                                Height="32"
+                                Command="{Binding ResumeSelectedCommand}"
+                                ToolTip="从该运行的检查点继续执行">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="Restart" Width="15" Height="15" Margin="0,0,5,0" />
+                                <TextBlock Text="续跑" FontSize="10.5" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}">
+                        <materialDesign:PackIcon Kind="History" Width="40" Height="40"
+                                                 HorizontalAlignment="Center"
+                                                 Foreground="{DynamicResource EmptyIconBrush}" />
+                        <TextBlock Text="选择一条运行记录查看详情" FontSize="11"
+                                   Margin="0,8,0,0"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <TextBlock Grid.Row="2"
+                   Text="{Binding Message}"
+                   Margin="2,10,0,0"
+                   FontSize="10"
+                   Foreground="{DynamicResource TextMutedBrush}" />
+    </Grid>
+</UserControl>

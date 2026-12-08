@@ -1,0 +1,30 @@
+<prism:PrismApplication x:Class="VisionFlow.UI.App"
+                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                       xmlns:prism="http://prismlibrary.com/"
+                       xmlns:converters="clr-namespace:VisionFlow.UI.Converters"
+                       ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.Dark.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignColors;component/Themes/Recommended/Primary/MaterialDesignColor.Cyan.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignColors;component/Themes/Recommended/Secondary/MaterialDesignColor.Amber.xaml" />
+                <ResourceDictionary Source="Themes/VisionFlowTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <converters:InverseBooleanConverter x:Key="InverseBoolean" />
+            <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+            <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibility" Invert="True" />
+            <converters:NullToVisibilityConverter x:Key="NullToVisibility" />
+            <converters:NullToVisibilityConverter x:Key="NotNullToVisibility" Invert="True" />
+            <converters:CountToVisibilityConverter x:Key="HasItemsVisibility" />
+            <converters:ClassIdToBrushConverter x:Key="ClassIdToBrush" />
+            <converters:AnnotationSourceTextConverter x:Key="AnnotationSourceText" />
+            <converters:NodeStatusToBrushConverter x:Key="NodeStatusToBrush" />
+            <converters:LogLevelToBrushConverter x:Key="LogLevelToBrush" />
+            <converters:ObjectToImageSourceConverter x:Key="ObjectToImageSource" />
+        </ResourceDictionary>
+    </Application.Resources>
+</prism:PrismApplication>

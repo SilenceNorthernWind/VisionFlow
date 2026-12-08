@@ -1,0 +1,372 @@
+<Window x:Class="VisionFlow.UI.Views.DepthViewerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="3D 深度图查看器"
+        Width="1400"
+        Height="900"
+        MinWidth="1080"
+        MinHeight="680"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        KeyDown="OnWindowKeyDown">
+
+    <Window.Resources>
+        <Style x:Key="InfoChip" TargetType="Border">
+            <Setter Property="Background" Value="#CC222A32" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="8,5" />
+        </Style>
+        <Style x:Key="ChipText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="Margin" Value="0,10,0,4" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题栏 -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource ChromeBrush}"
+                BorderBrush="{DynamicResource AppBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="16,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <materialDesign:PackIcon Kind="ChartScatterPlotHexbin"
+                                             Width="20" Height="20"
+                                             Margin="0,0,8,0"
+                                             Foreground="{DynamicResource AccentBrush}" />
+                    <StackPanel>
+                        <TextBlock x:Name="TitleText"
+                                   Text="3D 深度图"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock x:Name="SubtitleText"
+                                   FontSize="10"
+                                   Margin="0,2,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Height="30" Padding="10,0" Margin="0,0,6,0"
+                            Click="OnResetViewClick"
+                            ToolTip="恢复默认视角与缩放">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="CrosshairsGps" Width="14" Height="14" Margin="0,0,5,0" />
+                            <TextBlock Text="重置视角" FontSize="10" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Height="30" Padding="10,0" Margin="0,0,6,0"
+                            Click="OnTopViewClick"
+                            ToolTip="从上往下俯视点云">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="ArrowDownBoldBoxOutline" Width="14" Height="14" Margin="0,0,5,0" />
+                            <TextBlock Text="俯视" FontSize="10" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Height="30" Padding="10,0" Margin="0,0,6,0"
+                            Click="OnFrontViewClick"
+                            ToolTip="从正面观察高度起伏">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="ArrowLeftBoldBoxOutline" Width="14" Height="14" Margin="0,0,5,0" />
+                            <TextBlock Text="正视" FontSize="10" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                            Height="30" Padding="14,0"
+                            Click="OnCloseClick"
+                            ToolTip="关闭 (Esc)">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Close" Width="14" Height="14" Margin="0,0,5,0" />
+                            <TextBlock Text="关闭" FontSize="10" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 主体：左侧 3D，右侧深度融合图 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="420" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="460" MinWidth="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 3D 视图 -->
+            <Grid Grid.Column="0" Background="{DynamicResource ImageBackdropBrush}" ClipToBounds="True">
+                <Viewport3D x:Name="Viewport"
+                            ClipToBounds="True"
+                            MouseLeftButtonDown="OnViewportMouseLeftButtonDown"
+                            MouseLeftButtonUp="OnViewportMouseLeftButtonUp"
+                            MouseMove="OnViewportMouseMove"
+                            MouseRightButtonDown="OnViewportMouseRightButtonDown"
+                            MouseRightButtonUp="OnViewportMouseRightButtonUp"
+                            MouseWheel="OnViewportMouseWheel"
+                            SizeChanged="OnViewportSizeChanged">
+                    <Viewport3D.Camera>
+                        <PerspectiveCamera x:Name="Camera"
+                                           FieldOfView="45"
+                                           NearPlaneDistance="0.001"
+                                           FarPlaneDistance="1000000" />
+                    </Viewport3D.Camera>
+                    <ModelVisual3D x:Name="SceneRoot" />
+                </Viewport3D>
+
+                <!-- 鼠标位置信息 -->
+                <Border Style="{StaticResource InfoChip}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Margin="12">
+                    <StackPanel>
+                        <TextBlock Text="光标位置" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock x:Name="CursorInfoText" Text="屏幕 —" Style="{StaticResource ChipText}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 模型上位置信息 -->
+                <Border Style="{StaticResource InfoChip}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Margin="12,64,12,0">
+                    <StackPanel>
+                        <TextBlock Text="模型上位置 (mm)" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock x:Name="ModelPositionText" Text="X — Y — Z —" Style="{StaticResource ChipText}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 点云统计 -->
+                <Border Style="{StaticResource InfoChip}"
+                        HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Margin="12">
+                    <StackPanel>
+                        <TextBlock Text="点云 / 网格" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock x:Name="CloudInfoText" Text="—" Style="{StaticResource ChipText}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 轴向指示 -->
+                <Canvas x:Name="AxisCanvas"
+                        Width="74" Height="74"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Margin="0,0,14,14"
+                        IsHitTestVisible="False" />
+
+                <!-- 视角提示 -->
+                <Border Style="{StaticResource InfoChip}"
+                        HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                        Margin="0,0,0,14">
+                    <TextBlock Text="左键拖动旋转 · 右键拖动平移 · 滚轮缩放"
+                               FontSize="10"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="1"
+                          Width="5"
+                          HorizontalAlignment="Stretch"
+                          Background="{DynamicResource SplitterBrush}"
+                          ResizeBehavior="PreviousAndNext" />
+
+            <!-- 深度融合图 -->
+            <Grid Grid.Column="2" Background="{DynamicResource PanelBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- 显示方式 -->
+                <StackPanel Grid.Row="0" Margin="12,12,12,0">
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="深度图列表"
+                                   Style="{StaticResource SectionLabel}"
+                                   Margin="0"
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Height="24" Padding="8,0" Margin="0,0,6,0"
+                                FontSize="10"
+                                Content="导入 TIF"
+                                Click="OnImportDepthClick"
+                                ToolTip="一次选择一张或多张 16 位 TIF/PNG 深度图" />
+                        <Button Grid.Column="2"
+                                Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Height="24" Padding="8,0"
+                                FontSize="10"
+                                Content="移除"
+                                Click="OnRemoveDepthClick"
+                                ToolTip="从列表移除当前选中的深度图（至少保留一张）" />
+                    </Grid>
+                    <ListBox x:Name="DepthListBox"
+                             Height="70"
+                             Margin="0,0,0,6"
+                             DisplayMemberPath="DisplayName"
+                             SelectionChanged="OnDepthSelectionChanged"
+                             ToolTip="单击切换 3D 场景与融合图" />
+
+                    <TextBlock Text="深度融合图" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="ImageTypeCombo" Height="30" SelectionChanged="OnImageTypeChanged">
+                        <ComboBoxItem Content="伪彩图" IsSelected="True" />
+                        <ComboBoxItem Content="深度图" />
+                        <ComboBoxItem Content="浓淡处理图" />
+                    </ComboBox>
+
+                    <TextBlock Text="灰度窗口" Style="{StaticResource SectionLabel}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <Slider x:Name="LowGraySlider"
+                                    Minimum="0" Maximum="65535" Value="0"
+                                    IsSnapToTickEnabled="False"
+                                    ValueChanged="OnGrayRangeChanged"
+                                    ToolTip="映射到最暗颜色的灰度值" />
+                            <Slider x:Name="HighGraySlider"
+                                    Minimum="0" Maximum="65535" Value="65535"
+                                    IsSnapToTickEnabled="False"
+                                    ValueChanged="OnGrayRangeChanged"
+                                    ToolTip="映射到最亮颜色的灰度值" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1"
+                                   x:Name="GrayRangeText"
+                                   Text="0 – 65535"
+                                   Style="{StaticResource ChipText}"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- 融合图像 -->
+                <Border Grid.Row="1"
+                        Margin="12,8,12,0"
+                        Background="{DynamicResource ImageBackdropBrush}"
+                        BorderBrush="{DynamicResource AppBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        ClipToBounds="True">
+                    <Grid>
+                        <Image x:Name="FusionImage"
+                               Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="NearestNeighbor"
+                               MouseMove="OnFusionImageMouseMove"
+                               MouseLeave="OnFusionImageMouseLeave" />
+                        <Canvas x:Name="CrosshairCanvas" IsHitTestVisible="False">
+                            <Line x:Name="VerticalLine" Stroke="#80FF5252" StrokeThickness="1" StrokeDashArray="3 3" />
+                            <Line x:Name="HorizontalLine" Stroke="#80FF5252" StrokeThickness="1" StrokeDashArray="3 3" />
+                        </Canvas>
+                    </Grid>
+                </Border>
+
+                <!-- 剖面曲线 -->
+                <StackPanel Grid.Row="2" Margin="12,10,12,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="剖面曲线（当前行）" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
+                        <TextBlock Grid.Column="1"
+                                   x:Name="ProfileInfoText"
+                                   Text="行 —"
+                                   Style="{StaticResource ChipText}"
+                                   Margin="0,0,0,4" />
+                    </Grid>
+                    <Border Background="{DynamicResource ImageBackdropBrush}"
+                            BorderBrush="{DynamicResource AppBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Height="170">
+                        <Canvas x:Name="ProfileCanvas" ClipToBounds="True">
+                            <Line x:Name="ProfileBaseline" Stroke="#8058D68A" StrokeThickness="2" />
+                            <Polyline x:Name="ProfilePolyline" Stroke="#FF64B5F6" StrokeThickness="1" />
+                        </Canvas>
+                    </Border>
+                </StackPanel>
+
+                <!-- 基准值设置 -->
+                <StackPanel Grid.Row="3" Margin="12,10,12,0">
+                    <TextBlock Text="基准值（剖面 0 线）" Style="{StaticResource SectionLabel}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Slider x:Name="StandardValueSlider"
+                                Minimum="0" Maximum="65535"
+                                Value="32768"
+                                ValueChanged="OnStandardValueChanged"
+                                ToolTip="剖面上作为 0 高度的灰度值" />
+                        <TextBlock Grid.Column="1"
+                                   x:Name="StandardValueText"
+                                   Text="32768"
+                                   Style="{StaticResource ChipText}"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- 状态栏 -->
+                <Border Grid.Row="4"
+                        Margin="12"
+                        Background="{DynamicResource PanelAltBrush}"
+                        BorderBrush="{DynamicResource AppBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,7">
+                    <TextBlock x:Name="StatusText"
+                               Text="X —  Y —  灰度 —"
+                               Style="{StaticResource ChipText}"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- 底部汇总 -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource ChromeBrush}"
+                BorderBrush="{DynamicResource AppBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,7">
+            <TextBlock x:Name="SummaryText"
+                       Text="—"
+                       FontSize="10.5"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Border>
+    </Grid>
+</Window>

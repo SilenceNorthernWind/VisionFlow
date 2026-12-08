@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- 指定 win-x64 以便 NuGet 把 libtorch 原生库复制到输出目录；保持原有输出路径不变。 -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <SelfContained>false</SelfContained>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>VisionFlow.UI</RootNamespace>
+    <AssemblyName>VisionFlow</AssemblyName>
+    <ApplicationIcon />
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VisionFlow.Core\VisionFlow.Core.csproj" />
+    <ProjectReference Include="..\VisionFlow.Algorithms\VisionFlow.Algorithms.csproj" />
+    <ProjectReference Include="..\VisionFlow.Engine\VisionFlow.Engine.csproj" />
+    <ProjectReference Include="..\VisionFlow.Data\VisionFlow.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.DryIoc" Version="9.0.537" />
+    <PackageReference Include="MaterialDesignThemes" Version="5.1.0" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" Version="2.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\models\sam\mobile_sam.pt" Link="models\sam\mobile_sam.pt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+          Condition="Exists('..\..\models\sam\mobile_sam.pt')" />
+  </ItemGroup>
+
+</Project>

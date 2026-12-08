@@ -1,0 +1,941 @@
+<UserControl x:Class="VisionFlow.UI.Views.AnnotationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:loc="clr-namespace:VisionFlow.UI.Localization"
+             xmlns:controls="clr-namespace:VisionFlow.UI.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             d:DesignHeight="820" d:DesignWidth="1440"
+             mc:Ignorable="d">
+    <UserControl.Resources>
+        <!-- 卡片 -->
+        <Style x:Key="XaCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="10" />
+        </Style>
+
+        <Style x:Key="XaSection" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+
+        <Style x:Key="XaCaption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9.5" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="Margin" Value="0,8,0,3" />
+        </Style>
+
+        <Style x:Key="XaSlideValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9.5" />
+            <Setter Property="Width" Value="32" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+
+        <!-- 工具按钮（RadioButton 实现互斥） -->
+        <Style x:Key="XaToolRadio" TargetType="RadioButton">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Root"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentDimBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 小标签 -->
+        <Style x:Key="XaChip" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource MutedChipBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="5,1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="XaIconButton" TargetType="Button" BasedOn="{StaticResource ToolbarIconButton}">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="{DynamicResource AppBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="26" />
+        </Grid.RowDefinitions>
+
+        <!-- ================= 顶部栏 ================= -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource PanelBrush}"
+                BorderBrush="{DynamicResource AppBorderBrush}"
+                BorderThickness="0,0,0,1">
+            <Grid Margin="14,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <materialDesign:PackIcon Kind="TagMultipleOutline" Width="20" Height="20"
+                                             VerticalAlignment="Center"
+                                             Foreground="{DynamicResource AccentBrush}" />
+                    <StackPanel Margin="10,0,0,0">
+                        <TextBlock Text="{loc:Loc annotation.title}" FontSize="14" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{loc:Loc annotation.subtitle}" FontSize="9.5"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                            Margin="20,0" HorizontalAlignment="Left">
+                    <TextBlock Text="{loc:Loc annotation.project.title}" FontSize="10" VerticalAlignment="Center"
+                               Margin="0,0,8,0" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBox Style="{StaticResource DarkTextBox}" Width="170" FontSize="11"
+                             Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="{loc:Loc annotation.project.title}" />
+                    <TextBlock Text="{Binding ProjectPathText}" FontSize="9" Margin="10,0,0,0"
+                               VerticalAlignment="Center" MaxWidth="320"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding ProjectPathText}"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource XaIconButton}" Command="{Binding NewProjectCommand}"
+                            ToolTip="{loc:Loc annotation.project.new}"
+                            AutomationProperties.Name="{loc:Loc annotation.project.new}">
+                        <materialDesign:PackIcon Kind="FilePlusOutline" Width="17" Height="17" />
+                    </Button>
+                    <Button Style="{StaticResource XaIconButton}" Command="{Binding OpenProjectCommand}"
+                            ToolTip="{loc:Loc annotation.project.open}"
+                            AutomationProperties.Name="{loc:Loc annotation.project.open}">
+                        <materialDesign:PackIcon Kind="FolderOpenOutline" Width="17" Height="17" />
+                    </Button>
+                    <Button Style="{StaticResource XaIconButton}" Command="{Binding SaveProjectCommand}"
+                            ToolTip="{loc:Loc annotation.project.save}"
+                            AutomationProperties.Name="{loc:Loc annotation.project.save}">
+                        <materialDesign:PackIcon Kind="ContentSaveOutline" Width="17" Height="17" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= 主体三栏 ================= -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="244" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="0.3*" MinWidth="300" MaxWidth="480" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：文件 -->
+            <Grid Grid.Column="0" Margin="10,10,10,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="2,0,0,6">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource XaIconButton}" Width="26" Height="26"
+                                Command="{Binding ImportImagesCommand}"
+                                ToolTip="{loc:Loc annotation.import.images}"
+                                AutomationProperties.Name="{loc:Loc annotation.import.images}">
+                            <materialDesign:PackIcon Kind="ImagePlus" Width="15" Height="15" />
+                        </Button>
+                        <Button Style="{StaticResource XaIconButton}" Width="26" Height="26"
+                                Command="{Binding ImportFolderCommand}"
+                                ToolTip="{loc:Loc annotation.import.folder}"
+                                AutomationProperties.Name="{loc:Loc annotation.import.folder}">
+                            <materialDesign:PackIcon Kind="FolderImage" Width="15" Height="15" />
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="{loc:Loc annotation.images.title}" Style="{StaticResource XaSection}"
+                               VerticalAlignment="Center" />
+                </DockPanel>
+
+                <Grid Grid.Row="1" Margin="0,0,0,6">
+                    <TextBox x:Name="SearchBox" Style="{StaticResource DarkTextBox}" FontSize="10.5"
+                             Text="{Binding ImageSearchText, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="{loc:Loc annotation.search.placeholder}"
+                             AutomationProperties.Name="{loc:Loc annotation.search.placeholder}" />
+                    <TextBlock Text="{loc:Loc annotation.search.placeholder}" FontSize="10.5"
+                               Margin="9,0,0,0" VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               Foreground="{DynamicResource TextMutedBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ImageSearchText}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+
+                <Border Grid.Row="2" Background="{DynamicResource PanelBrush}"
+                        BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="6"
+                        Padding="4">
+                    <Grid>
+                        <ListBox Style="{StaticResource PlainListBox}"
+                                 ItemsSource="{Binding ImagesView}"
+                                 SelectedItem="{Binding SelectedImage, Mode=TwoWay}"
+                                 VirtualizingPanel.IsVirtualizing="True"
+                                 VirtualizingPanel.VirtualizationMode="Recycling"
+                                 ScrollViewer.CanContentScroll="True"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 AutomationProperties.Name="{loc:Loc annotation.images.title}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Margin" Value="0,1" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Root" Background="Transparent" CornerRadius="5" Padding="7,5">
+                                                    <ContentPresenter />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Root" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding DisplayName}" FontSize="10.5"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Border Grid.Column="1" Style="{StaticResource XaChip}" Margin="6,0,0,0">
+                                                <TextBlock Text="{Binding ObjectCount}" FontSize="9"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Text="{Binding SplitText}" FontSize="9" Margin="0,2,0,0"
+                                                   Foreground="{DynamicResource TextMutedBrush}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <TextBlock Text="{loc:Loc annotation.image.empty}" FontSize="10"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Visibility="{Binding HasSelectedImage, Converter={StaticResource InverseBoolToVisibility}}" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Row="3" Margin="2,8,0,0">
+                    <TextBlock Text="{Binding ImageCountText}" FontSize="9.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding ObjectCountText}" FontSize="9.5" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                    <Button Style="{StaticResource GhostButton}" Height="27" Margin="0,6,0,0"
+                            Command="{Binding DeleteImageCommand}"
+                            Content="{loc:Loc annotation.image.delete}"
+                            AutomationProperties.Name="{loc:Loc annotation.image.delete}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Grid.Column="1" Background="{DynamicResource AppBorderBrush}" />
+
+            <!-- 中：画布 -->
+            <Grid Grid.Column="2" Margin="10,10,10,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- 浮动工具栏 -->
+                <Border Style="{StaticResource XaCard}" Padding="6,5">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <RadioButton Style="{StaticResource XaToolRadio}" GroupName="AnnotationTool"
+                                         IsChecked="{Binding IsSelectTool, Mode=TwoWay}"
+                                         ToolTip="{loc:Loc annotation.tool.select}"
+                                         AutomationProperties.Name="{loc:Loc annotation.tool.select}">
+                                <materialDesign:PackIcon Kind="CursorDefaultOutline" Width="17" Height="17" />
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource XaToolRadio}" GroupName="AnnotationTool"
+                                         IsChecked="{Binding IsBrushTool, Mode=TwoWay}"
+                                         ToolTip="{loc:Loc annotation.tool.brush}"
+                                         AutomationProperties.Name="{loc:Loc annotation.tool.brush}">
+                                <materialDesign:PackIcon Kind="Brush" Width="17" Height="17" />
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource XaToolRadio}" GroupName="AnnotationTool"
+                                         IsChecked="{Binding IsEraserTool, Mode=TwoWay}"
+                                         ToolTip="{loc:Loc annotation.tool.eraser}"
+                                         AutomationProperties.Name="{loc:Loc annotation.tool.eraser}">
+                                <materialDesign:PackIcon Kind="Eraser" Width="17" Height="17" />
+                            </RadioButton>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                    Margin="12,0,0,0">
+                            <materialDesign:PackIcon Kind="Brush" Width="14" Height="14" VerticalAlignment="Center"
+                                                     Margin="0,0,5,0" Foreground="{DynamicResource TextMutedBrush}" />
+                            <Slider Width="90" Minimum="1" Maximum="300" VerticalAlignment="Center"
+                                    Value="{Binding BrushSize, Mode=TwoWay}"
+                                    AutomationProperties.Name="{loc:Loc annotation.brush.size}" />
+                            <TextBlock Text="{Binding BrushSize, StringFormat={}{0:0}}" Style="{StaticResource XaSlideValue}"
+                                       Margin="6,0,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource XaIconButton}" Command="{Binding PreviousImageCommand}"
+                                    ToolTip="{loc:Loc annotation.prev}"
+                                    AutomationProperties.Name="{loc:Loc annotation.prev}">
+                                <materialDesign:PackIcon Kind="ChevronLeft" Width="18" Height="18" />
+                            </Button>
+                            <Button Style="{StaticResource XaIconButton}" Command="{Binding NextImageCommand}"
+                                    ToolTip="{loc:Loc annotation.next}"
+                                    AutomationProperties.Name="{loc:Loc annotation.next}">
+                                <materialDesign:PackIcon Kind="ChevronRight" Width="18" Height="18" />
+                            </Button>
+                            <Border Width="1" Height="18" Margin="5,0" Background="{DynamicResource AppBorderBrush}" />
+                            <Button Style="{StaticResource XaIconButton}" Click="OnZoomOut"
+                                    ToolTip="{loc:Loc annotation.zoom.out}"
+                                    AutomationProperties.Name="{loc:Loc annotation.zoom.out}">
+                                <materialDesign:PackIcon Kind="MagnifyMinusOutline" Width="17" Height="17" />
+                            </Button>
+                            <Button Style="{StaticResource XaIconButton}" Click="OnFitToView"
+                                    ToolTip="{loc:Loc annotation.zoom.fit}"
+                                    AutomationProperties.Name="{loc:Loc annotation.zoom.fit}">
+                                <materialDesign:PackIcon Kind="FitToPageOutline" Width="16" Height="16" />
+                            </Button>
+                            <Button Style="{StaticResource XaIconButton}" Click="OnZoomIn"
+                                    ToolTip="{loc:Loc annotation.zoom.in}"
+                                    AutomationProperties.Name="{loc:Loc annotation.zoom.in}">
+                                <materialDesign:PackIcon Kind="MagnifyPlusOutline" Width="17" Height="17" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Margin="0,8,0,0"
+                        Background="{DynamicResource ImageBackdropBrush}"
+                        BorderBrush="{DynamicResource AppBorderBrush}"
+                        BorderThickness="1" CornerRadius="6"
+                        ClipToBounds="True">
+                    <Grid>
+                        <controls:AnnotationCanvas x:Name="Canvas"
+                                                   ImageSource="{Binding CurrentImageSource}"
+                                                   ItemsSource="{Binding SelectedImage.Objects}"
+                                                   SelectedObject="{Binding SelectedObject, Mode=TwoWay}"
+                                                   Tool="{Binding Tool, Mode=TwoWay}"
+                                                   BrushSize="{Binding BrushSize, Mode=TwoWay}"
+                                                   CreateObjectRequested="OnCreateObjectRequested"
+                                                   GeometryChanged="OnGeometryChanged" />
+                        <TextBlock Text="{loc:Loc annotation.image.empty}" FontSize="12"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Visibility="{Binding CurrentImageSource, Converter={StaticResource NullToVisibility}}" />
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
+                                Padding="7,3" Background="{DynamicResource OverlayBrush}" CornerRadius="4">
+                            <TextBlock Text="{Binding ImageInfoText}" FontSize="10"
+                                       MaxWidth="380" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <TextBlock Grid.Row="2" Text="{loc:Loc annotation.hint}" FontSize="9.5" Margin="2,6,2,0"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+            </Grid>
+
+            <Border Grid.Column="3" Background="{DynamicResource AppBorderBrush}" />
+
+            <!-- 右：标签 / 目标 / AI / 数据集 -->
+            <ScrollViewer Grid.Column="4" Margin="10,10,10,8"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+
+                    <!-- 标签 -->
+                    <Border Style="{StaticResource XaCard}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <materialDesign:PackIcon DockPanel.Dock="Left" Kind="TagOutline" Width="15" Height="15"
+                                                         VerticalAlignment="Center" Margin="0,0,6,0"
+                                                         Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock Text="{loc:Loc annotation.labels.title}" Style="{StaticResource XaSection}"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <ListBox Style="{StaticResource PlainListBox}" MaxHeight="150"
+                                     ItemsSource="{Binding ClassOptions}"
+                                     SelectedItem="{Binding ActiveClass, Mode=TwoWay}"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     AutomationProperties.Name="{loc:Loc annotation.labels.title}">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Margin" Value="0,1" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Root" Background="Transparent" CornerRadius="4" Padding="6,4">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="10" Height="10" CornerRadius="5" Margin="0,0,7,0"
+                                                    VerticalAlignment="Center"
+                                                    Background="{Binding ColorBrush}" />
+                                            <TextBlock Text="{Binding Display}" FontSize="10.5"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <!-- 选中标签重命名：改的是类别表，已有目标按 ClassId 自动带到新名字。 -->
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MinWidth="80" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Style="{StaticResource DarkTextBox}" FontSize="10"
+                                         MinHeight="28" Padding="6,3"
+                                         HorizontalAlignment="Stretch"
+                                         TextWrapping="NoWrap"
+                                         HorizontalScrollBarVisibility="Auto"
+                                         VerticalContentAlignment="Center"
+                                         Text="{Binding ClassRenameText, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="{loc:Loc annotation.label.rename}"
+                                         AutomationProperties.Name="{loc:Loc annotation.label.rename}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding RenameClassCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <Button Grid.Column="1" Style="{StaticResource XaIconButton}" Width="30"
+                                        MinHeight="28" VerticalAlignment="Stretch"
+                                        Margin="5,0,0,0"
+                                        Command="{Binding RenameClassCommand}"
+                                        ToolTip="{loc:Loc annotation.label.rename}"
+                                        AutomationProperties.Name="{loc:Loc annotation.label.rename}">
+                                    <materialDesign:PackIcon Kind="RenameBox" Width="14" Height="14" />
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Text="{loc:Loc annotation.classes.hint}" FontSize="9" Margin="2,6,0,0"
+                                       TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                            <TextBox Style="{StaticResource DarkTextBox}" FontSize="10" Height="62" Margin="0,5,0,0"
+                                     AcceptsReturn="True" TextWrapping="NoWrap"
+                                     VerticalScrollBarVisibility="Auto"
+                                     Text="{Binding ClassNamesText, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="{loc:Loc annotation.classes.hint}"
+                                     AutomationProperties.Name="{loc:Loc annotation.classes.title}" />
+                            <Grid Margin="0,5,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc annotation.classes.title}" FontSize="9"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextMutedBrush}" />
+                                <Button Grid.Column="1" Style="{StaticResource XaIconButton}" Width="26" Height="24"
+                                        Command="{Binding BrowseClassNamesCommand}"
+                                        ToolTip="{loc:Loc annotation.classes.title}"
+                                        AutomationProperties.Name="{loc:Loc annotation.classes.title}">
+                                    <materialDesign:PackIcon Kind="FormatListBulleted" Width="14" Height="14" />
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 目标 -->
+                    <Border Style="{StaticResource XaCard}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Style="{StaticResource XaIconButton}" Width="26" Height="26"
+                                            Command="{Binding AddObjectCommand}"
+                                            ToolTip="{loc:Loc annotation.objects.add}"
+                                            AutomationProperties.Name="{loc:Loc annotation.objects.add}">
+                                        <materialDesign:PackIcon Kind="ShapePolygonPlus" Width="14" Height="14" />
+                                    </Button>
+                                    <Button Style="{StaticResource XaIconButton}" Width="26" Height="26"
+                                            Command="{Binding DeleteObjectCommand}"
+                                            ToolTip="{loc:Loc annotation.objects.delete}"
+                                            AutomationProperties.Name="{loc:Loc annotation.objects.delete}">
+                                        <materialDesign:PackIcon Kind="DeleteOutline" Width="14" Height="14" />
+                                    </Button>
+                                    <Button Style="{StaticResource XaIconButton}" Width="26" Height="26"
+                                            Command="{Binding ClearObjectsCommand}"
+                                            ToolTip="{loc:Loc annotation.objects.clear}"
+                                            AutomationProperties.Name="{loc:Loc annotation.objects.clear}">
+                                        <materialDesign:PackIcon Kind="DeleteSweepOutline" Width="14" Height="14" />
+                                    </Button>
+                                </StackPanel>
+                                <materialDesign:PackIcon DockPanel.Dock="Left" Kind="ShapeOutline" Width="15" Height="15"
+                                                         VerticalAlignment="Center" Margin="0,0,6,0"
+                                                         Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock Text="{loc:Loc annotation.objects.title}" Style="{StaticResource XaSection}"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <ListBox Style="{StaticResource PlainListBox}" Height="140"
+                                     ItemsSource="{Binding SelectedImage.Objects}"
+                                     SelectedItem="{Binding SelectedObject, Mode=TwoWay}"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Margin" Value="0,1" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Root" Background="Transparent" CornerRadius="4" Padding="6,4">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="9" Height="9" CornerRadius="2" Margin="0,0,7,0"
+                                                    VerticalAlignment="Center"
+                                                    Background="{Binding ClassId, Converter={StaticResource ClassIdToBrush}}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding ClassName}" FontSize="10"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Border Grid.Column="2" Style="{StaticResource XaChip}" Margin="6,0,0,0">
+                                                <TextBlock Text="{Binding Source, Converter={StaticResource AnnotationSourceText}}"
+                                                           FontSize="8.5" Foreground="{DynamicResource TextMutedBrush}" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Text="{loc:Loc annotation.objects.class}" Style="{StaticResource XaCaption}" />
+                            <ComboBox Height="27" FontSize="10"
+                                      ItemsSource="{Binding ClassOptions}"
+                                      DisplayMemberPath="Display"
+                                      SelectedValuePath="Id"
+                                      SelectedValue="{Binding SelectedObjectClassId, Mode=TwoWay}"
+                                      IsEnabled="{Binding HasSelectedObject}"
+                                      AutomationProperties.Name="{loc:Loc annotation.objects.class}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- AI 模型 -->
+                    <Border Style="{StaticResource XaCard}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <materialDesign:PackIcon DockPanel.Dock="Left" Kind="RobotOutline" Width="15" Height="15"
+                                                         VerticalAlignment="Center" Margin="0,0,6,0"
+                                                         Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock Text="{loc:Loc annotation.model.title}" Style="{StaticResource XaSection}"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <TextBlock Text="{loc:Loc annotation.model.path}" Style="{StaticResource XaCaption}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Style="{StaticResource DarkTextBox}" FontSize="10"
+                                         Text="{Binding ModelPath, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="{Binding ModelPath}" />
+                                <Button Grid.Column="1" Style="{StaticResource XaIconButton}" Width="30" Height="28"
+                                        Margin="4,0,0,0" Command="{Binding BrowseModelCommand}"
+                                        ToolTip="{loc:Loc annotation.model.browse}"
+                                        AutomationProperties.Name="{loc:Loc annotation.model.browse}">
+                                    <materialDesign:PackIcon Kind="FolderSearchOutline" Width="15" Height="15" />
+                                </Button>
+                            </Grid>
+
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc annotation.model.layout}" FontSize="9.5"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                                    <ComboBox Height="27" FontSize="10" ItemsSource="{Binding LayoutOptions}"
+                                              SelectedIndex="{Binding SelectedLayoutIndex, Mode=TwoWay}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{loc:Loc annotation.model.task}" FontSize="9.5"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                                    <ComboBox Height="27" FontSize="10" ItemsSource="{Binding TaskOptions}"
+                                              SelectedIndex="{Binding SelectedTaskIndex, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc annotation.model.confidence}" FontSize="9.5"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+                                <Slider Grid.Column="1" Margin="8,0" Minimum="0.01" Maximum="0.99"
+                                        Value="{Binding Confidence, Mode=TwoWay}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding Confidence, StringFormat={}{0:0.00}}"
+                                           Style="{StaticResource XaSlideValue}" />
+                            </Grid>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc annotation.model.nms}" FontSize="9.5"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+                                <Slider Grid.Column="1" Margin="8,0" Minimum="0.01" Maximum="0.99"
+                                        Value="{Binding NmsThreshold, Mode=TwoWay}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding NmsThreshold, StringFormat={}{0:0.00}}"
+                                           Style="{StaticResource XaSlideValue}" />
+                            </Grid>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc annotation.model.pixel}" FontSize="9.5"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+                                <Slider Grid.Column="1" Margin="8,0" Minimum="0.05" Maximum="0.95"
+                                        Value="{Binding PixelConfidence, Mode=TwoWay}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding PixelConfidence, StringFormat={}{0:0.00}}"
+                                           Style="{StaticResource XaSlideValue}" />
+                            </Grid>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc annotation.model.inputsize}" FontSize="9.5"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                                    <TextBox Style="{StaticResource DarkTextBox}" FontSize="10"
+                                             Text="{Binding InputSize, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{loc:Loc annotation.model.maxdet}" FontSize="9.5"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                                    <TextBox Style="{StaticResource DarkTextBox}" FontSize="10"
+                                             Text="{Binding MaxDetections, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- SAM 状态（自动检测，不暴露路径） -->
+                            <Border Background="{DynamicResource PanelAltBrush}"
+                                    BorderBrush="{DynamicResource AppBorderBrush}"
+                                    BorderThickness="1" CornerRadius="5"
+                                    Padding="8,6" Margin="0,9,0,0">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,7,0">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSamReady}" Value="True">
+                                                            <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Grid.Column="1" Text="{loc:Loc annotation.sam.title}" FontSize="10"
+                                                   FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <Button Grid.Column="2" Style="{StaticResource XaIconButton}" Width="24" Height="22"
+                                                Command="{Binding RefreshSamCommand}"
+                                                ToolTip="{loc:Loc annotation.sam.refresh}"
+                                                AutomationProperties.Name="{loc:Loc annotation.sam.refresh}">
+                                            <materialDesign:PackIcon Kind="Refresh" Width="13" Height="13" />
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Text="{Binding SamStatusText}" FontSize="9.5" Margin="15,4,0,0"
+                                               TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                                    <ProgressBar Height="3" Margin="15,5,0,0" Minimum="0" Maximum="1"
+                                                 Value="{Binding SamDownloadProgress, Mode=OneWay}"
+                                                 Visibility="{Binding IsSamProvisioning, Converter={StaticResource BoolToVisibility}}" />
+                                    <Grid Margin="15,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="52" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{loc:Loc annotation.sam.device}" FontSize="9.5"
+                                                   VerticalAlignment="Center" Margin="0,0,6,0"
+                                                   Foreground="{DynamicResource TextMutedBrush}" />
+                                        <ComboBox Grid.Column="1" Height="26" FontSize="10"
+                                                  ItemsSource="{Binding DeviceOptions}"
+                                                  SelectedIndex="{Binding SamDeviceIndex, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" Text="{loc:Loc annotation.sam.iterations}" FontSize="9.5"
+                                                   VerticalAlignment="Center" Margin="10,0,6,0"
+                                                   Foreground="{DynamicResource TextMutedBrush}" />
+                                        <TextBox Grid.Column="3" Style="{StaticResource DarkTextBox}" FontSize="10"
+                                                 Text="{Binding SamIterations, UpdateSourceTrigger=PropertyChanged}" />
+                                    </Grid>
+                                    <CheckBox IsChecked="{Binding UseSam, Mode=TwoWay}" Margin="15,6,0,0"
+                                              AutomationProperties.Name="{loc:Loc annotation.sam.toggle}">
+                                        <TextBlock Text="{loc:Loc annotation.sam.toggle}" FontSize="9.5"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </CheckBox>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 自动标注 -->
+                            <TextBlock Text="{loc:Loc annotation.auto.title}" Style="{StaticResource XaCaption}" />
+                            <CheckBox IsChecked="{Binding AnnotateSelectedOnly, Mode=TwoWay}" Margin="0,2,0,0">
+                                <TextBlock Text="{loc:Loc annotation.auto.selectedonly}" FontSize="9.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding PreserveManual, Mode=TwoWay}" Margin="0,4,0,0">
+                                <TextBlock Text="{loc:Loc annotation.auto.preserve}" FontSize="9.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </CheckBox>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button Style="{StaticResource GhostButton}" Height="30"
+                                        Command="{Binding AutoAnnotateCommand}"
+                                        AutomationProperties.Name="{loc:Loc annotation.auto.run}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <materialDesign:PackIcon Kind="AutoFix" Width="15" Height="15" Margin="0,0,5,0" />
+                                        <TextBlock Text="{loc:Loc annotation.auto.run}" FontSize="10.5" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Height="30" MinWidth="60"
+                                        Margin="6,0,0,0" Command="{Binding CancelCommand}"
+                                        Content="{loc:Loc annotation.auto.cancel}" FontSize="10.5" />
+                            </Grid>
+                            <ProgressBar Height="3" Margin="0,6,0,0" Minimum="0" Maximum="1"
+                                         Value="{Binding Progress, Mode=OneWay}"
+                                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 数据集 -->
+                    <Border Style="{StaticResource XaCard}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <materialDesign:PackIcon DockPanel.Dock="Left" Kind="DatabaseOutline" Width="15" Height="15"
+                                                         VerticalAlignment="Center" Margin="0,0,6,0"
+                                                         Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock Text="{loc:Loc annotation.export.title}" Style="{StaticResource XaSection}"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <TextBlock Text="{loc:Loc annotation.export.format}" Style="{StaticResource XaCaption}" Margin="0,0,0,3" />
+                            <ComboBox Height="27" FontSize="10" ItemsSource="{Binding FormatOptions}"
+                                      SelectedIndex="{Binding SelectedFormatIndex, Mode=TwoWay}"
+                                      AutomationProperties.Name="{loc:Loc annotation.export.format}" />
+
+                            <TextBlock Text="{loc:Loc annotation.split.title}" Style="{StaticResource XaCaption}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc annotation.split.trainratio}" FontSize="9"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                                    <TextBox Style="{StaticResource DarkTextBox}" FontSize="10"
+                                             Text="{Binding TrainRatio, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{loc:Loc annotation.split.validratio}" FontSize="9"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                                    <TextBox Style="{StaticResource DarkTextBox}" FontSize="10"
+                                             Text="{Binding ValidRatio, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="{loc:Loc annotation.split.testratio}" FontSize="9"
+                                               Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                                    <TextBox Style="{StaticResource DarkTextBox}" FontSize="10"
+                                             Text="{Binding TestRatio, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{loc:Loc annotation.split.seed}" FontSize="9.5" VerticalAlignment="Center"
+                                           Margin="0,0,6,0" Foreground="{DynamicResource TextMutedBrush}" />
+                                <TextBox Grid.Column="1" Style="{StaticResource DarkTextBox}" FontSize="10"
+                                         Text="{Binding SplitSeed, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Grid.Column="2" Style="{StaticResource GhostButton}" Height="27" Margin="6,0,0,0"
+                                        MinWidth="64" Command="{Binding ReassignSplitCommand}"
+                                        Content="{loc:Loc annotation.split.replan}" FontSize="10" />
+                            </Grid>
+                            <TextBlock Text="{Binding SplitSummaryText}" FontSize="9.5" Margin="2,6,0,0"
+                                       TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+
+                            <Button Style="{StaticResource GhostButton}" Height="31" Margin="0,8,0,0"
+                                    Command="{Binding ExportCommand}"
+                                    AutomationProperties.Name="{loc:Loc annotation.export.run}">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="DatabaseExportOutline" Width="15" Height="15" Margin="0,0,5,0" />
+                                    <TextBlock Text="{loc:Loc annotation.export.run}" FontSize="10.5" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Height="29" Margin="0,4,0,0"
+                                    Command="{Binding ExportCvatCommand}"
+                                    AutomationProperties.Name="{loc:Loc annotation.export.cvat}">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="FileXmlBox" Width="15" Height="15" Margin="0,0,5,0" />
+                                    <TextBlock Text="{loc:Loc annotation.export.cvat}" FontSize="10.5" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{Binding LastExportText}" FontSize="9" Margin="2,6,0,0"
+                                       TextWrapping="Wrap" ToolTip="{Binding LastExportText}"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ================= 底部状态栏 ================= -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource ChromeBrush}"
+                BorderBrush="{DynamicResource AppBorderBrush}"
+                BorderThickness="0,1,0,0">
+            <Grid Margin="12,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="{Binding StatusText}" FontSize="9.5" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                <TextBlock Grid.Column="1" Text="{loc:Loc annotation.statusbar.hint}" FontSize="9"
+                           VerticalAlignment="Center" Margin="12,0"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+
+                <TextBlock Grid.Column="2" x:Name="CursorText" FontSize="9.5" MinWidth="120"
+                           VerticalAlignment="Center" TextAlignment="Right" Margin="12,0"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+
+                <TextBlock Grid.Column="3" x:Name="ZoomText" FontSize="9.5" MinWidth="52"
+                           VerticalAlignment="Center" TextAlignment="Right"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VisionFlow.Algorithms/VisionFlow.Algorithms.csproj" />
+    <Project Path="src/VisionFlow.Core/VisionFlow.Core.csproj" />
+    <Project Path="src/VisionFlow.Data/VisionFlow.Data.csproj" />
+    <Project Path="src/VisionFlow.Engine/VisionFlow.Engine.csproj" />
+    <Project Path="src/VisionFlow.UI/VisionFlow.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VisionFlow.HmiSanity/VisionFlow.HmiSanity.csproj" />
+    <Project Path="tests/VisionFlow.SmokeTests/VisionFlow.SmokeTests.csproj" />
+  </Folder>
+</Solution>

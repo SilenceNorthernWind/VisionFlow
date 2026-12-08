@@ -1,0 +1,35 @@
+# 构建产物
+bin/
+obj/
+*.user
+*.suo
+*.nupkg.tmp
+
+# IDE 与本机状态
+.vs/
+.idea/
+*.DotSettings.user
+
+# 沙箱 / 临时环境
+.appdata/
+.buildhome/
+.dotnet-cli/
+.sandbox-tmp/
+.scratch/
+.writing/
+.packages-cuda128/
+_cleanup/
+
+# 运行时数据与本地模型（首次使用自动下载）
+models/
+*.log
+
+# 交付包不进入仓库
+*.zip
+*.part
+*.7z
+
+# 操作系统
+Thumbs.db
+.DS_Store
+desktop.ini

@@ -1,0 +1,302 @@
+<Window x:Class="VisionFlow.UI.Views.RoiEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="绘制图像 ROI"
+        Width="1000"
+        Height="780"
+        MinWidth="660"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <materialDesign:PackIcon Kind="CropFree"
+                                     Width="20" Height="20"
+                                     VerticalAlignment="Center"
+                                     Foreground="{DynamicResource AccentBrush}" />
+            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                <TextBlock Text="图像 ROI"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock x:Name="HintText"
+                           Text="选择形状后在图像上绘制；也可以直接输入坐标。"
+                           FontSize="10"
+                           Margin="0,2,0,0"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 形状与绘制工具 -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource ChromeBrush}"
+                BorderBrush="{DynamicResource AppBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,7"
+                Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="形状"
+                           VerticalAlignment="Center"
+                           Margin="0,0,10,0"
+                           FontSize="11"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                <RadioButton x:Name="RectShapeRadio"
+                             Grid.Column="1"
+                             Content="矩形"
+                             GroupName="RoiShape"
+                             IsChecked="True"
+                             VerticalAlignment="Center"
+                             Margin="0,0,14,0"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             Checked="OnShapeChecked" />
+                <RadioButton x:Name="PolygonShapeRadio"
+                             Grid.Column="2"
+                             Content="多边形"
+                             GroupName="RoiShape"
+                             VerticalAlignment="Center"
+                             Margin="0,0,14,0"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             Checked="OnShapeChecked" />
+                <RadioButton x:Name="CircleShapeRadio"
+                             Grid.Column="3"
+                             Content="圆形"
+                             GroupName="RoiShape"
+                             VerticalAlignment="Center"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             Checked="OnShapeChecked" />
+
+                <TextBlock x:Name="ShapeHintText"
+                           Grid.Column="4"
+                           Margin="18,0,10,0"
+                           VerticalAlignment="Center"
+                           FontSize="10"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+
+                <Button x:Name="ClosePolygonButton"
+                        Grid.Column="5"
+                        Style="{StaticResource GhostButton}"
+                        Height="28"
+                        Padding="12,0"
+                        Content="闭合多边形"
+                        Visibility="Collapsed"
+                        Click="OnClosePolygonClick" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2"
+                Background="{DynamicResource ImageBackdropBrush}"
+                BorderBrush="{DynamicResource AppBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                ClipToBounds="True">
+            <Grid>
+                <ScrollViewer x:Name="Scroll"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto"
+                              PanningMode="Both"
+                              Background="Transparent">
+                    <Viewbox Stretch="Uniform"
+                             StretchDirection="DownOnly"
+                             Margin="10">
+                        <Grid x:Name="ImageHost"
+                              Width="640"
+                              Height="480"
+                              Background="{DynamicResource ImageBackdropBrush}">
+                            <Image x:Name="PreviewImage"
+                                   Stretch="Fill"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Canvas x:Name="Overlay"
+                                    Background="Transparent"
+                                    Cursor="Cross"
+                                    MouseLeftButtonDown="OnOverlayMouseLeftButtonDown"
+                                    MouseMove="OnOverlayMouseMove"
+                                    MouseLeftButtonUp="OnOverlayMouseLeftButtonUp"
+                                    MouseRightButtonDown="OnOverlayMouseRightButtonDown">
+                                <Rectangle x:Name="RoiRect"
+                                           Stroke="{DynamicResource AccentBrush}"
+                                           StrokeThickness="2"
+                                           Fill="#334DD0E1"
+                                           IsHitTestVisible="False"
+                                           Visibility="Collapsed" />
+                                <Polygon x:Name="RoiPolygon"
+                                         Stroke="{DynamicResource AccentBrush}"
+                                         StrokeThickness="2"
+                                         Fill="#334DD0E1"
+                                         IsHitTestVisible="False"
+                                         Visibility="Collapsed" />
+                                <Ellipse x:Name="RoiEllipse"
+                                         Stroke="{DynamicResource AccentBrush}"
+                                         StrokeThickness="2"
+                                         Fill="#334DD0E1"
+                                         IsHitTestVisible="False"
+                                         Visibility="Collapsed" />
+                                <Rectangle x:Name="GhostRect"
+                                           Stroke="#FFFFB74D"
+                                           StrokeThickness="1.5"
+                                           StrokeDashArray="6 4"
+                                           IsHitTestVisible="False"
+                                           Visibility="Collapsed" />
+                                <Polygon x:Name="GhostPolygon"
+                                         Stroke="#FFFFB74D"
+                                         StrokeThickness="1.5"
+                                         StrokeDashArray="6 4"
+                                         IsHitTestVisible="False"
+                                         Visibility="Collapsed" />
+                                <Ellipse x:Name="GhostEllipse"
+                                         Stroke="#FFFFB74D"
+                                         StrokeThickness="1.5"
+                                         StrokeDashArray="6 4"
+                                         IsHitTestVisible="False"
+                                         Visibility="Collapsed" />
+                                <Line x:Name="PolygonPreview"
+                                      Stroke="{DynamicResource AccentBrush}"
+                                      StrokeThickness="1.5"
+                                      StrokeDashArray="4 3"
+                                      IsHitTestVisible="False"
+                                      Visibility="Collapsed" />
+                                <Canvas x:Name="Vertices" />
+                            </Canvas>
+                        </Grid>
+                    </Viewbox>
+                </ScrollViewer>
+
+                <TextBlock x:Name="NoImageText"
+                           Text="当前节点还没有可参考的图像。请先运行一次节点，或直接在下方输入坐标。"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           MaxWidth="420"
+                           Visibility="Collapsed" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Margin="0,0,12,0">
+                <DockPanel Margin="0,0,0,2">
+                    <TextBlock Text="X" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding ElementName=XSlider, Path=Value, StringFormat={}{0:0}}"
+                               HorizontalAlignment="Right" FontSize="10.5"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </DockPanel>
+                <Slider x:Name="XSlider" Minimum="0" Maximum="4096" SmallChange="1" LargeChange="10"
+                        IsSnapToTickEnabled="True" TickFrequency="1"
+                        ValueChanged="OnSliderValueChanged" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                <DockPanel Margin="0,0,0,2">
+                    <TextBlock Text="Y" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding ElementName=YSlider, Path=Value, StringFormat={}{0:0}}"
+                               HorizontalAlignment="Right" FontSize="10.5"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </DockPanel>
+                <Slider x:Name="YSlider" Minimum="0" Maximum="4096" SmallChange="1" LargeChange="10"
+                        IsSnapToTickEnabled="True" TickFrequency="1"
+                        ValueChanged="OnSliderValueChanged" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                <DockPanel Margin="0,0,0,2">
+                    <TextBlock Text="宽" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding ElementName=WSlider, Path=Value, StringFormat={}{0:0}}"
+                               HorizontalAlignment="Right" FontSize="10.5"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </DockPanel>
+                <Slider x:Name="WSlider" Minimum="0" Maximum="4096" SmallChange="1" LargeChange="10"
+                        IsSnapToTickEnabled="True" TickFrequency="1"
+                        ValueChanged="OnSliderValueChanged" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="3">
+                <DockPanel Margin="0,0,0,2">
+                    <TextBlock Text="高" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding ElementName=HSlider, Path=Value, StringFormat={}{0:0}}"
+                               HorizontalAlignment="Right" FontSize="10.5"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </DockPanel>
+                <Slider x:Name="HSlider" Minimum="0" Maximum="4096" SmallChange="1" LargeChange="10"
+                        IsSnapToTickEnabled="True" TickFrequency="1"
+                        ValueChanged="OnSliderValueChanged" />
+            </StackPanel>
+
+            <TextBlock x:Name="SizeText"
+                       Grid.Row="1"
+                       Grid.ColumnSpan="4"
+                       HorizontalAlignment="Right"
+                       Margin="0,4,0,0"
+                       FontSize="10"
+                       Foreground="{DynamicResource TextMutedBrush}" />
+        </Grid>
+
+        <Grid Grid.Row="4" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource GhostButton}" Height="32" Margin="0,0,8,0"
+                        Click="OnFullImageClick" Content="整图" ToolTip="ROI 覆盖整张图像" />
+                <Button Style="{StaticResource GhostButton}" Height="32" Margin="0,0,12,0"
+                        Click="OnClearClick" Content="清除 ROI" ToolTip="关闭该节点的 ROI" />
+                <CheckBox x:Name="FollowPoseCheckBox" Content="跟随位置修正（以 ROI 中心为基准）"
+                          VerticalAlignment="Center" ToolTip="启用后继承上游位置修正模块的平移、旋转与缩放，并围绕当前绘制 ROI 的中心点应用；关闭时 ROI 固定在原始坐标。"
+                          Checked="OnFollowPoseChanged" Unchecked="OnFollowPoseChanged" />
+            </StackPanel>
+
+            <Button Grid.Column="3" Style="{StaticResource GhostButton}" Height="32" Margin="0,0,8,0"
+                    Content="取消" IsCancel="True" Click="OnCancelClick" />
+            <Button Grid.Column="4" Style="{StaticResource MaterialDesignRaisedButton}"
+                    Background="{DynamicResource AccentDimBrush}"
+                    Foreground="{DynamicResource BrandIconForegroundBrush}"
+                    Height="32" Padding="18,0"
+                    Content="确定" IsDefault="True" Click="OnOkClick" />
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>VisionFlow.SmokeTests</AssemblyName>
+    <RootNamespace>VisionFlow.SmokeTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\VisionFlow.Core\VisionFlow.Core.csproj" />
+    <ProjectReference Include="..\..\src\VisionFlow.Algorithms\VisionFlow.Algorithms.csproj" />
+  </ItemGroup>
+
+</Project>

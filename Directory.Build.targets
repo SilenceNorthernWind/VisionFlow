@@ -1,0 +1,146 @@
+<Project>
+  <UsingTask TaskName="AssembleTorchCudaFragments"
+			 TaskFactory="RoslynCodeTaskFactory"
+			 AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+	<ParameterGroup>
+	  <PrimaryFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+	  <FragmentPackages ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+	  <OutputDirectory ParameterType="System.String" Required="true" />
+	</ParameterGroup>
+	<Task>
+	  <Using Namespace="System" />
+	  <Using Namespace="System.IO" />
+	  <Using Namespace="System.Linq" />
+	  <Using Namespace="System.Security.Cryptography" />
+	  <Using Namespace="System.IO.Compression" />
+	  <Code Type="Fragment" Language="cs"><![CDATA[
+		try
+		{
+			Directory.CreateDirectory(OutputDirectory);
+			Func<string, string> ComputeSha256 = path =>
+			{
+				using (var stream = File.OpenRead(path))
+				using (var sha256 = SHA256.Create())
+					return BitConverter.ToString(sha256.ComputeHash(stream)).Replace("-", string.Empty);
+			};
+			var fragments = new System.Collections.Generic.List<Tuple<string, int, string, string>>();
+			foreach (var package in FragmentPackages)
+			{
+				using (var packageFile = File.OpenRead(package.ItemSpec))
+				using (var archive = new ZipArchive(packageFile, ZipArchiveMode.Read))
+				{
+					foreach (var entry in archive.Entries)
+					{
+						var fragmentName = Path.GetFileName(entry.FullName.Replace('/', Path.DirectorySeparatorChar));
+						var marker = fragmentName.LastIndexOf(".fragment", StringComparison.OrdinalIgnoreCase);
+						if (marker < 0) continue;
+						if (!int.TryParse(fragmentName.Substring(marker + ".fragment".Length), out var order))
+							throw new InvalidDataException($"Invalid CUDA fragment sequence: {fragmentName}");
+
+						var dllName = fragmentName.Substring(0, marker);
+						if (!fragments.Any(source => string.Equals(source.Item1, dllName, StringComparison.OrdinalIgnoreCase)
+													 && source.Item2 == order))
+							fragments.Add(Tuple.Create(dllName, order, package.ItemSpec, entry.FullName));
+					}
+				}
+			}
+
+			foreach (var group in fragments.GroupBy(source => source.Item1, StringComparer.OrdinalIgnoreCase))
+			{
+				var fileName = group.Key;
+				var primary = PrimaryFiles.FirstOrDefault(item =>
+					string.Equals(Path.GetFileName(item.ItemSpec), fileName, StringComparison.OrdinalIgnoreCase));
+				if (primary == null) throw new FileNotFoundException($"CUDA primary DLL is missing for {fileName}.");
+
+				var orderedFragments = group.OrderBy(source => source.Item2).ToArray();
+				var expectedHashPath = primary.ItemSpec + ".sha";
+				if (!File.Exists(expectedHashPath))
+					throw new FileNotFoundException($"CUDA integrity file is missing: {expectedHashPath}");
+				var expectedHash = File.ReadAllText(expectedHashPath).Trim();
+				var destination = Path.Combine(OutputDirectory, fileName);
+				var primaryHash = ComputeSha256(primary.ItemSpec);
+				if (string.Equals(primaryHash, expectedHash, StringComparison.OrdinalIgnoreCase))
+				{
+					if (!File.Exists(destination)
+						|| !string.Equals(ComputeSha256(destination), expectedHash, StringComparison.OrdinalIgnoreCase))
+					{
+						var primaryCopy = destination + ".assembling";
+						try
+						{
+							File.Copy(primary.ItemSpec, primaryCopy, true);
+							if (File.Exists(destination)) File.Replace(primaryCopy, destination, null);
+							else File.Move(primaryCopy, destination);
+						}
+						finally
+						{
+							if (File.Exists(primaryCopy)) File.Delete(primaryCopy);
+						}
+					}
+					Log.LogMessage(Microsoft.Build.Framework.MessageImportance.High, "Verified complete CUDA library {0}.", fileName);
+					continue;
+				}
+
+				var temporary = destination + ".assembling";
+				try
+				{
+					using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+					{
+						using (var primaryStream = new FileStream(primary.ItemSpec, FileMode.Open, FileAccess.Read, FileShare.Read))
+							primaryStream.CopyTo(output, 1024 * 1024);
+						foreach (var fragment in orderedFragments)
+						{
+							using (var packageFile = File.OpenRead(fragment.Item3))
+							using (var archive = new ZipArchive(packageFile, ZipArchiveMode.Read))
+							using (var input = archive.GetEntry(fragment.Item4)?.Open()
+								   ?? throw new FileNotFoundException($"CUDA fragment entry is missing: {fragment.Item4}"))
+								input.CopyTo(output, 1024 * 1024);
+						}
+					}
+
+					var actualHash = ComputeSha256(temporary);
+					if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
+						throw new InvalidDataException($"CUDA DLL integrity check failed for {fileName}: expected {expectedHash}, got {actualHash}.");
+
+					if (File.Exists(destination)) File.Replace(temporary, destination, null);
+					else File.Move(temporary, destination);
+					Log.LogMessage(Microsoft.Build.Framework.MessageImportance.High, "Assembled and verified CUDA library {0}.", fileName);
+				}
+				finally
+				{
+					if (File.Exists(temporary)) File.Delete(temporary);
+				}
+			}
+
+			return true;
+		}
+		catch (Exception exception)
+		{
+			Log.LogErrorFromException(exception, true);
+			return false;
+		}
+	  ]]></Code>
+	</Task>
+  </UsingTask>
+
+  <!-- CUDA NuGet packages split some large DLLs into archive fragments; assemble them only when CUDA is selected. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64' and '$(TorchSharpCudaPackage)' == 'true'">
+	<TorchCudaPrimary Include="$(NuGetPackageRoot)\libtorch-cuda-12.8-win-x64-part*-primary\2.7.1\runtimes\win-x64\native\*.dll" />
+	<TorchCudaFragmentPackage Include="$(NuGetPackageRoot)\libtorch-cuda-12.8-win-x64-part*-fragment*\2.7.1\*.nupkg" />
+  </ItemGroup>
+
+  <Target Name="AssembleTorchCudaFragmentsAfterBuild"
+		  AfterTargets="Build"
+		  Condition="'$(RuntimeIdentifier)' == 'win-x64' and '$(TorchSharpCudaPackage)' == 'true' and '@(TorchCudaFragmentPackage)' != ''">
+	<AssembleTorchCudaFragments PrimaryFiles="@(TorchCudaPrimary)"
+								FragmentPackages="@(TorchCudaFragmentPackage)"
+								OutputDirectory="$(TargetDir)" />
+  </Target>
+
+  <Target Name="AssembleTorchCudaFragmentsAfterPublish"
+		  AfterTargets="Publish"
+		  Condition="'$(RuntimeIdentifier)' == 'win-x64' and '$(TorchSharpCudaPackage)' == 'true' and '@(TorchCudaFragmentPackage)' != ''">
+	<AssembleTorchCudaFragments PrimaryFiles="@(TorchCudaPrimary)"
+								FragmentPackages="@(TorchCudaFragmentPackage)"
+								OutputDirectory="$(PublishDir)" />
+  </Target>
+</Project>

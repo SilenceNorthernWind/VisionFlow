@@ -1,0 +1,176 @@
+<UserControl x:Class="VisionFlow.UI.Views.PerformanceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:loc="clr-namespace:VisionFlow.UI.Localization"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+             xmlns:controls="clr-namespace:VisionFlow.UI.Controls"
+             d:DesignHeight="800" d:DesignWidth="1200"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <Grid Margin="16" Background="{DynamicResource AppBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="176" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="188" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题与操作 -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <materialDesign:PackIcon Kind="ChartTimelineVariantShimmer" Width="20" Height="20"
+                                         Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                <StackPanel Margin="10,0,0,0">
+                    <TextBlock Text="{loc:Loc perf.title}" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{loc:Loc perf.subtitle}" FontSize="10.5"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{Binding StatusText}" FontSize="10"
+                           VerticalAlignment="Center" Margin="0,0,14,0"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           TextTrimming="CharacterEllipsis" MaxWidth="440" />
+                <Button Style="{StaticResource ToolbarIconButton}" Command="{Binding RefreshCommand}"
+                        ToolTip="{loc:Loc perf.refresh}"
+                        AutomationProperties.Name="{loc:Loc perf.refresh}">
+                    <materialDesign:PackIcon Kind="Refresh" Width="17" Height="17" />
+                </Button>
+                <Button Style="{StaticResource ToolbarIconButton}" Command="{Binding ClearCommand}"
+                        ToolTip="{loc:Loc perf.clear}"
+                        AutomationProperties.Name="{loc:Loc perf.clear}">
+                    <materialDesign:PackIcon Kind="DeleteSweepOutline" Width="17" Height="17" />
+                </Button>
+                <Button Command="{Binding ExportCommand}" Style="{StaticResource GhostButton}"
+                        Height="30" Padding="10,0" Margin="6,0,0,0"
+                        ToolTip="{loc:Loc perf.export}"
+                        AutomationProperties.Name="{loc:Loc perf.export}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="ExportVariant" Width="15" Height="15" Margin="0,0,5,0" />
+                        <TextBlock Text="{loc:Loc perf.export}" FontSize="10.5" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- 概览 + 耗时排行 -->
+        <Border Grid.Row="2" Style="{StaticResource PanelCardStyle}" Padding="12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1" />
+                    <ColumnDefinition Width="1.4*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center" Margin="8,0">
+                    <TextBlock Text="{loc:Loc perf.total}" FontSize="10"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding TotalText}" FontSize="26" FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="{loc:Loc perf.spans}" FontSize="9.5"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding SpanCountText}" FontSize="9.5" FontWeight="SemiBold"
+                                   Margin="5,0,16,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc perf.threads}" FontSize="9.5"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding ThreadCountText}" FontSize="9.5" FontWeight="SemiBold"
+                                   Margin="5,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Grid.Column="1" Background="{DynamicResource AppBorderBrush}" Margin="8,6" />
+
+                <Grid Grid.Column="2" Margin="8,0,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{loc:Loc perf.top}" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,0,0,4" />
+                    <lvc:CartesianChart Grid.Row="1" Series="{Binding Series}"
+                                        XAxes="{Binding XAxes}" YAxes="{Binding YAxes}"
+                                        LegendPosition="Hidden" Background="Transparent"
+                                        AnimationsSpeed="0:0:0.2" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 火焰图 -->
+        <Border Grid.Row="4" Style="{StaticResource PanelCardStyle}" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{loc:Loc perf.flame}" FontSize="10.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,0,0,6" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="8" Height="8" Fill="#3F7FD6" Margin="0,0,4,0" />
+                        <TextBlock Text="{loc:Loc perf.legend.run}" FontSize="9" Margin="0,0,10,0"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <Ellipse Width="8" Height="8" Fill="#26A69A" Margin="0,0,4,0" />
+                        <TextBlock Text="{loc:Loc perf.legend.node}" FontSize="9" Margin="0,0,10,0"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <Ellipse Width="8" Height="8" Fill="#FFB74D" Margin="0,0,4,0" />
+                        <TextBlock Text="{loc:Loc perf.legend.algorithm}" FontSize="9" Margin="0,0,10,0"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <Ellipse Width="8" Height="8" Fill="#AB47BC" Margin="0,0,4,0" />
+                        <TextBlock Text="{loc:Loc perf.legend.render}" FontSize="9"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="1">
+                    <controls:FlameGraph Snapshot="{Binding FlameSnapshot}"
+                                         ClipToBounds="True" />
+                    <TextBlock Text="{loc:Loc perf.empty}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                               Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVisibility}}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 明细表 -->
+        <Border Grid.Row="6" Style="{StaticResource PanelCardStyle}" Padding="10">
+            <DataGrid ItemsSource="{Binding Rows}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserAddRows="False"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="None"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      RowBackground="Transparent"
+                      AlternatingRowBackground="Transparent"
+                      FontSize="10.5"
+                      Foreground="{DynamicResource TextSecondaryBrush}"
+                      RowHeight="26">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{loc:Loc perf.table.name}" Binding="{Binding Name}" Width="*" />
+                    <DataGridTextColumn Header="{loc:Loc perf.table.category}" Binding="{Binding Category}" Width="120" />
+                    <DataGridTextColumn Header="{loc:Loc perf.table.duration}" Binding="{Binding DurationText}" Width="130" />
+                    <DataGridTextColumn Header="{loc:Loc perf.table.count}" Binding="{Binding Count}" Width="90" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+    </Grid>
+</UserControl>

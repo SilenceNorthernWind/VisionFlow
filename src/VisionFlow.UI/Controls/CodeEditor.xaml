@@ -1,0 +1,75 @@
+<UserControl x:Class="VisionFlow.UI.Controls.CodeEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             FontFamily="Consolas, Cascadia Mono"
+             FontSize="12.5"
+             Background="Transparent"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True">
+    <Grid ClipToBounds="True" Background="#FF1E1E1E">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 行号栏 -->
+        <Border x:Name="GutterBorder"
+                Grid.Column="0"
+                Background="#FF252526"
+                BorderBrush="#FF3D4A54"
+                BorderThickness="0,0,1,0">
+            <Canvas x:Name="GutterCanvas"
+                    Width="46"
+                    ClipToBounds="True">
+                <TextBlock x:Name="GutterText"
+                           Margin="0,10,7,0"
+                           HorizontalAlignment="Right"
+                           TextAlignment="Right"
+                           FontFamily="Consolas, Cascadia Mono"
+                           FontSize="12.5"
+                           Foreground="#FF858585"
+                           IsHitTestVisible="False">
+                    <TextBlock.RenderTransform>
+                        <TranslateTransform x:Name="GutterTransform" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+            </Canvas>
+        </Border>
+
+        <!-- 着色层 + 透明文字编辑框 -->
+        <Grid Grid.Column="1" ClipToBounds="True">
+            <Canvas x:Name="HighlightCanvas"
+                    ClipToBounds="True"
+                    IsHitTestVisible="False">
+                <TextBlock x:Name="HighlightText"
+                           Margin="10,10,0,0"
+                           TextWrapping="NoWrap"
+                           FontFamily="Consolas, Cascadia Mono"
+                           FontSize="12.5">
+                    <TextBlock.RenderTransform>
+                        <TranslateTransform x:Name="HighlightTransform" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+            </Canvas>
+
+            <TextBox x:Name="EditorBox"
+                     Background="Transparent"
+                     Foreground="Transparent"
+                     BorderThickness="0"
+                     Padding="10"
+                     CaretBrush="#FFE6EDF3"
+                     SelectionBrush="#FF2F9AA8"
+                     SelectionOpacity="0.45"
+                     AcceptsReturn="True"
+                     AcceptsTab="True"
+                     TextWrapping="NoWrap"
+                     VerticalContentAlignment="Top"
+                     VerticalScrollBarVisibility="Auto"
+                     HorizontalScrollBarVisibility="Auto"
+                     FontFamily="Consolas, Cascadia Mono"
+                     FontSize="12.5"
+                     SpellCheck.IsEnabled="False" />
+        </Grid>
+    </Grid>
+</UserControl>
