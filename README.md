@@ -81,14 +81,6 @@ dotnet add package VisionFlow.Sdk --version 1.1.0
 foreach ($p in "Core","Data","Algorithms","Engine","Sdk") {
     dotnet pack "src/VisionFlow.$p/VisionFlow.$p.csproj" -c Release -o artifacts/nuget
 }
-```
-
-- **发布**：在 nuget.org 创建 Push 权限的 API Key（Glob `VisionFlow.*`），设置环境变量后执行 `.\publish-nuget.ps1`；脚本会推送 `artifacts/nuget` 下的全部 `.nupkg`，已存在版本会给出提示。
-
-```powershell
-$env:NUGET_API_KEY = "<你的 Key>"
-.\publish-nuget.ps1
-```
 
 - **GPU 说明**：`VisionFlow.Algorithms` 默认依赖 `libtorch-cuda-12.8-win-x64 2.7.1`，支持 RTX 50 系列（sm_120），无可用 CUDA 时自动回退 CPU；需要纯 CPU 部署时在引用项目中设置 `UseCudaLibtorch=false` 并改用 `libtorch-cpu-win-x64`。
 
@@ -930,82 +922,7 @@ WorkflowRuntimeCoordinator（Dispatcher 切回 UI 线程）
 - 禁用的节点直接标记为“跳过”，其下游按上游缺失处理。
 - 每个节点完成后立即持久化检查点，图像以工件文件保存，标量以 JSON 保存。
 
-## 内置算法节点
 
-| TypeKey | 名称 | 分类 |
-| --- | --- | --- |
-| `image.source` | 图像源（本地文件 / 合成测试图） | 采集 |
-| `image.camera` | 相机取图（单帧 + 可选 YOLO，双击实时预览） | 采集 |
-| `image.video` | 视频取帧（固定帧 / 按时间 / 递增帧） | 采集 |
-| `image.transform` | 几何变换（缩放 / 旋转 / 镜像 / 裁剪，支持 ROI） | 预处理 |
-| `image.gray` | 灰度化 | 预处理 |
-| `image.blur` | 高斯滤波 | 预处理 |
-| `image.threshold` | 二值化 | 预处理 |
-| `image.morphology` | 形态学 | 预处理 |
-| `image.edge` | 边缘检测（OpenCvSharp Canny） | 检测 |
-| `emgu.edge` | Emgu 边缘 | 检测 |
-| `vision.contours` | 轮廓测量 | 测量 |
-| `vision.template` | 模板匹配 | 定位 |
-| `vision.contourtemplate` | 轮廓匹配（角度 / 尺度搜索 + 位姿） | 定位 |
-| `vision.positioncorrection` | 位置修正（ROI / 卡尺跟随） | 定位 |
-| `vision.calibration` | 标定与位姿（平移 / 相似 / 仿射） | 标定 |
-| `vision.multipointcalibration` | 多点标定（九点 / 十二点，输出仿射矩阵） | 标定 |
-| `vision.calibrationcorrection` | 标定纠偏（矩阵映射与基准点偏差） | 标定 |
-| `vision.ocr` | 字符识别（外部命令 / Windows OCR，输出 TextData） | 识别 |
-| `vision.geometry` | 几何特征（轮廓 / 直线 / 圆 / 椭圆 / 平行线 / 多圆 / 四边形，输出 Geometry） | 测量 |
-| `vision.caliper` | 卡尺测量（亚像素边缘与边缘对距离） | 测量 |
-| `vision.measure` | 几何测量（点 / 线 / 圆距离与角度，直接接收 Geometry，输出 Measurement） | 测量 |
-| `vision.defect` | 缺陷检测 / 轮廓比对 | 检测 |
-| `vision.blob` | Blob 分析（面积 / 数量 / 质心，输出 BlobData） | 检测 |
-| `vision.chardefect` | 字符缺陷检测（文字区域 / 内容 / 置信度） | 识别 |
-| `vision.barcode` | 条码与二维码识别（内容 / 类型 / 区域） | 识别 |
-| `vision.marker` | 视觉标记识别（ArUco / AprilTag） | 定位 |
-| `vision.scale` | 尺寸标定（像素到毫米） | 定位 |
-| `vision.handeye` | 手眼标定（相机与机器人位姿） | 定位 |
-| `vision.presence` | 边缘学习：有无检测（模板 / 学习样本） | 边缘学习 |
-| `vision.count` | 边缘学习：学习计数（多样本模板） | 边缘学习 |
-| `vision.classify` | 边缘学习：多类别分类（样本目录） | 边缘学习 |
-| `vision.anomaly` | 边缘学习：异常/良品学习缺陷检测 | 边缘学习 |
-| `ai.classify` | ONNX 图像分类（TopK / 通过判定） | AI |
-| `ai.segment` | ONNX 语义分割（掩膜 / 类别占比） | AI |
-| `ai.obb` | ONNX 旋转目标检测（角度 / 旋转框） | AI |
-| `image.illumination` | 光照校正（高斯 / 形态学 / CLAHE / 顶帽 / 底帽） | 图像处理 |
-| `image.enhance` | 图像增强（亮度对比度 / 伽马 / 锐化 / 降噪 / 反色） | 图像处理 |
-| `image.colorconvert` | 颜色转换（灰度 / HSV / Lab / XYZ / YCrCb / RGB） | 图像处理 |
-| `image.colorsplit` | 颜色分割（HSV / BGR 阈值与面积占比） | 图像处理 |
-| `image.polarunwrap` | 圆环展开 / 对数极坐标 | 图像处理 |
-| `image.fuse` | 图像融合（加权 / 相加 / 相乘 / 最大值 / 差值） | 图像处理 |
-| `image.sharpness` | 清晰度评估（拉普拉斯 / Tenengrad / Brenner） | 图像处理 |
-| `vision.shape` | 形状识别 | 识别 |
-| `vision.color` | 颜色识别（输出 ColorData） | 识别 |
-| `comm.tcp` | TCP 结果上报（支持离线降级） | 通信 |
-| `comm.udp` | UDP 收发（可选等待响应） | 通信 |
-| `comm.serial` | 串口收发（ASCII / UTF8 / HEX） | 通信 |
-| `comm.modbus` | Modbus TCP 主站（03 / 06 / 16） | 通信 |
-| `logic.condition` | 条件判断（含前缀 / 后缀 / 正则 / 不包含） | 逻辑 |
-| `logic.multiCondition` | 多条件判断（AND / OR） | 逻辑 |
-| `logic.variable` | 变量运算（设置 / 四则 / 表达式） | 数据 |
-| `logic.string` | 字符串处理（拼接 / 格式化 / 替换 / 截取 / 正则） | 数据 |
-| `logic.subscribe` | 触发订阅（按“节点名.端口”读取中间结果） | 逻辑 |
-| `logic.subflow` | 子流程 / 组合模块（内置子工作流） | 逻辑 |
-| `logic.loop` | 循环（内置子工作流） | 逻辑 |
-| `logic.loopinput` / `logic.loopoutput` | 循环输入 / 循环输出（子工作流专用） | 逻辑 |
-| `logic.loopend` | 旧版循环结束（隐藏，仅兼容） | 逻辑 |
-| `logic.delay` | 延时 | 逻辑 |
-| `logic.cron` | 定时触发（cron 表达式命中 / 等待到下一次） | 逻辑 |
-| `script.csharp` | C# 脚本 | 脚本 |
-| `script.python` | Python 脚本 | 脚本 |
-| `data.calculate` | 数据计算（A~F 六输入 + 数学公式框） | 数据 |
-| `data.convert` | 数据转换（内部类型互转 / 得分与中心解析 / 整体类） | 数据 |
-| `ai.onnx` | ONNX 模型推理 | AI |
-| `ai.yolo` | YOLO 检测 / 分割 | AI |
-| `io.saveImage` | 保存图像（格式 / 质量） | IO |
-| `io.saveExcel` | 保存 Excel（运行记录） | IO |
-| `io.saveCsv` | 保存 CSV（运行记录，可自定义分隔符与编码） | IO |
-| `io.pdfReport` | PDF 检测报告（QuestPDF，内嵌结果图与数据表） | IO |
-| `io.report` | 检测报告（HTML，内嵌结果图与运行数据） | IO |
-
-示例流程：图像源 → 灰度 → 高斯滤波 → 二值化 → 轮廓测量；滤波同时分叉到边缘检测 → 形状识别；两个识别结果汇入 TCP 上报节点。
 
 ## 插件开发
 
@@ -1038,7 +955,6 @@ dotnet run --project tests/VisionFlow.HmiSanity/VisionFlow.HmiSanity.csproj
   → 通过 17，失败 0（HMI 布局 v1 迁移、导出元数据、未来版本兼容）
 ```
 
-冒烟测试覆盖：DAG 校验与拓扑分层、环检测、示例流程完整性、串行调度顺序、节点失败阻断下游、检查点保存/续跑、断点暂停/继续、禁用节点跳过、多图像源调度、检查点值编解码、中间结果缓存、条件分支、计数循环、单节点/子图运行、C# 脚本编译执行与智能补全、数据计算（含除零错误）、多条件判断（AND / OR / 分支激活）、新增节点注册、Python 脚本真实执行与日志回传、存图（格式与文件产物）、存 Excel（表头、上游数据绑定、最终结果、追加行数）、矩形 ROI 裁剪/坐标映射/越界收敛与节点内生效、YOLO 检测/分割描述符与 ROI 参数，以及本轮新增的相机/视觉工具注册、循环子工作流执行与轮次注入、位姿驱动 ROI 跟随、轮廓与四边形提取、亚像素卡尺、轮廓匹配定位与位姿、平移/仿射标定、几何测量、缺陷检测、字符识别（外部命令与文本回传）、第五轮全部新增节点注册、变量设置/表达式/四则运算、字符串拼接/正则/替换、数据订阅（节点名与节点 Id）、条件前缀/正则/不包含分支、子流程执行与输出回传，以及光照校正、图像增强、颜色转换/分割、圆环展开、图像融合与清晰度评估的真实执行，第六轮新增的视频取帧/几何变换/检测报告注册，矩形/多边形/圆形 ROI 的裁剪、掩膜置零与覆盖率，几何变换缩放/镜像，视频缺失降级，以及 HTML 报告的文件生成、标题、模块数据与内嵌结果图校验；第七轮新增的 C# 脚本分类与 `ctx.` / `Math.` 点号补全、数据计算六输入与平均值/绝对值/对数公式、图像来源标记解析与运行时覆盖、几何对象直接接入测量、类型化结果端口（Geometry / Measurement / ColorData / BlobData / TextData），以及第八轮新增的 C# / Python 语法分词、`PointData` 解析与点成员公式（`A.x`）、`VisionResultData` 聚合判定、轮廓特征点学习/评分/掩膜、九点与十二点标定矩阵解算与 JSON 往返、标定纠偏节点、系统资源采样与内存趋势分析、弱引用缓存；第九轮新增的节点输出端口快照透传、轮廓匹配多模板匹配与整图搜索、默认单模板参数，以及数据 / 标定分类归属；第十轮新增的 C# 脚本 dynamic 成员访问、数据转换节点的文本/点位/整体类转换、触发订阅归入逻辑栏；第十一轮新增的模板类节点多模板参数一致性、数据转换目标类型不含 JSON、几何到点位/数值转换、ROI 中心跟随位姿与关闭跟随后的原位置保持；第十二至十三轮的类型化结果拆分与位姿贯通；第十四轮新增的 ZXing 二维码生成/解码闭环与仅一维码模式不误判、CSV 编码/表头/逗号转义/追加行数/自定义分隔符、PDF 文件头与判定、cron 命中/宏/非法表达式、3D 深度查看器接线与 SDK 门面契约；第十五轮新增的七类节点模型参数只接受 `.onnx`、五个真实模型经 ONNX Runtime 推理、PaddleOCR 三模型串联与识别内容校验、字符识别与字符缺陷检测两节点接入 PaddleOCR、Python 按目录导入第三方包、C# 脚本按目录引用程序集、主窗口最大化；第十六轮新增的 C# 脚本头部 `using` 提升与默认 DLL 目录解析、工作流 5000 节点/20000 连线上限、并行度 64 钳制；第二十轮新增的 `PerfTrace` 三层调用树与 Chrome Trace 导出、1280×720 大图四节点 12 轮吞吐与托管内存稳定性（实测单轮 13.9ms、滞留约 10.1MB）；第二十一轮新增的 letterbox 坐标回映射、图级切分一致性与种子复现、YOLO-seg 归一化标签、COCO 完整字段与多边形 bbox、CVAT 1.1 结构、笔刷精修保持类别与来源；第二十二至二十五轮新增的标注平台 X-AnyLabeling 工具条与 SAM 自动加载、标签重命名同步、YOLOv8 元数据布局判定、SAM 失败隔离、手动框平移与八点缩放、重命名输入框自适应。当前共 539 项断言；在受限沙盒中 `%AppData%` 写入被拦截时，涉及默认脚本/DLL/Python 运行时目录的 7 项会失败，普通用户环境下全部通过。
 
 UI、Engine、Data、Algorithms 依赖 OpenCvSharp4、Emgu.CV、Prism、MaterialDesign、LiveCharts、Workflow Core、FusionCache、Microsoft.Data.Sqlite、log4net 等 NuGet 包；当前执行环境无外网且无法读取全局包缓存，因此这四个项目需要在可联网的 Visual Studio 2026 环境中首次 `dotnet restore` 后再编译运行。
 
