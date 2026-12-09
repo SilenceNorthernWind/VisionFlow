@@ -8,7 +8,7 @@
     <RootNamespace>VisionFlow.Algorithms</RootNamespace>
     <AssemblyName>VisionFlow.Algorithms</AssemblyName>
     <PackageId>VisionFlow.Algorithms</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>VisualStudio</Authors>
     <Description>VisionFlow 算法节点集合：匹配、检测、测量、标定、脚本与深度学习。</Description>
     <RepositoryType>git</RepositoryType>
@@ -50,7 +50,9 @@
     <None Include="Runtime\SamSharp.dll"
           Link="SamSharp.dll"
           CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
+          CopyToPublishDirectory="PreserveNewest"
+          Pack="true"
+          PackagePath="lib\net10.0" />
     <!-- 版本配对说明：TorchSharp 0.105.2 与 libtorch 2.7.1 的原生绑定对应；
          CUDA 12.8 / 2.7.1 含 sm_120 内核，可在 RTX 50 系列上直接用 GPU 推理。 -->
     <PackageReference Include="TorchSharp" Version="0.105.2" />

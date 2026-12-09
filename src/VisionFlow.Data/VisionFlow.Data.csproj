@@ -8,7 +8,7 @@
     <RootNamespace>VisionFlow.Data</RootNamespace>
     <AssemblyName>VisionFlow.Data</AssemblyName>
     <PackageId>VisionFlow.Data</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>VisualStudio</Authors>
     <Description>VisionFlow 数据层：日志、运行历史与本地存储。</Description>
     <RepositoryType>git</RepositoryType>

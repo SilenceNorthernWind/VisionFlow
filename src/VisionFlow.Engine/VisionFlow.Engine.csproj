@@ -8,7 +8,7 @@
     <RootNamespace>VisionFlow.Engine</RootNamespace>
     <AssemblyName>VisionFlow.Engine</AssemblyName>
     <PackageId>VisionFlow.Engine</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>VisualStudio</Authors>
     <Description>VisionFlow 工作流运行引擎：检查点、断点续跑与节点执行。</Description>
     <RepositoryType>git</RepositoryType>

@@ -48,6 +48,50 @@ dotnet restore VisionFlow.sln
 dotnet run --project src/VisionFlow.UI/VisionFlow.UI.csproj
 ```
 
+## 源码仓库与 NuGet 包
+
+源码与依赖库放在同一套版本体系下：完整桌面平台从 Git 仓库获取，算法与工作流能力通过 NuGet 包集成到其他 .NET 项目。
+
+- **源码仓库**：[SilenceNorthernWind/VisionFlow](https://github.com/SilenceNorthernWind/VisionFlow)，`main` 分支为当前发布版本。
+
+```bash
+git clone https://github.com/SilenceNorthernWind/VisionFlow.git
+cd VisionFlow
+dotnet restore VisionFlow.sln
+```
+
+- **NuGet 包**：版本 `1.1.0`，适用于 `net10.0`，Windows x64。
+
+```bash
+dotnet add package VisionFlow.Sdk --version 1.1.0
+```
+
+| 包 | 作用 | 依赖 |
+| --- | --- | --- |
+| `VisionFlow.Core` | 模型、DAG 分析、调度、断点与示例流程 | — |
+| `VisionFlow.Data` | SQLite、JSON 存储、检查点、日志 | Core |
+| `VisionFlow.Algorithms` | 72 个算法节点与插件注册，含补丁版 `SamSharp.dll` 与 libtorch CUDA 12.8 依赖 | Core |
+| `VisionFlow.Engine` | Workflow Core 执行引擎、事件、中间结果缓存 | Core、Data |
+| `VisionFlow.Sdk` | 对外门面：加载工作流 JSON、运行整条流程或单节点，返回 `VisionRunResult` / `VisionResultData` | Core、Algorithms、Engine |
+
+- **版本对齐**：五个包始终使用同一版本号发布，升级时一并升级；`VisionFlow.Sdk` 已声明对同版本 Core / Algorithms / Engine 的依赖，NuGet 会自动解析。
+- **生成安装包**：
+
+```powershell
+foreach ($p in "Core","Data","Algorithms","Engine","Sdk") {
+    dotnet pack "src/VisionFlow.$p/VisionFlow.$p.csproj" -c Release -o artifacts/nuget
+}
+```
+
+- **发布**：在 nuget.org 创建 Push 权限的 API Key（Glob `VisionFlow.*`），设置环境变量后执行 `.\publish-nuget.ps1`；脚本会推送 `artifacts/nuget` 下的全部 `.nupkg`，已存在版本会给出提示。
+
+```powershell
+$env:NUGET_API_KEY = "<你的 Key>"
+.\publish-nuget.ps1
+```
+
+- **GPU 说明**：`VisionFlow.Algorithms` 默认依赖 `libtorch-cuda-12.8-win-x64 2.7.1`，支持 RTX 50 系列（sm_120），无可用 CUDA 时自动回退 CPU；需要纯 CPU 部署时在引用项目中设置 `UseCudaLibtorch=false` 并改用 `libtorch-cpu-win-x64`。
+
 ## 使用方式
 
 - **添加节点**：从左侧工具箱拖拽节点到画布，或点击条目右侧的 “+”；也可以在画布空白处右键，按分类选择模块，节点会直接落在鼠标位置（与从工具箱拖出等价）。
@@ -463,7 +507,7 @@ WPF-VisionMaster 中的项目/用户权限、主题设置、插件加载等属�
   - `VisionFlowRunner.RunJsonAsync(json)` / `RunAsync(WorkflowDefinition)` 运行整条流程，返回 `VisionRunResult`。
   - `RunOnlyNodeAsync` / `RunToNodeAsync` 运行单个节点或运行到指定节点。
   - `VisionRunResult.Nodes` 为逐节点 `VisionNodeRunInfo`，`VisionResults` 汇总所有 `VisionResult`，`PrimaryVisionResult` 取第一个结果；`VisionNodeRunInfo.GetData("端口名")` 按端口取结构化输出，`Find<T>()` 按数据类型取。
-- 源码包清单（`artifacts/nuget`）：`VisionFlow.Core`、`VisionFlow.Data`、`VisionFlow.Algorithms`、`VisionFlow.Engine`、`VisionFlow.Sdk`，版本均为 `1.0.0`。
+- 源码包清单（`artifacts/nuget`）：`VisionFlow.Core`、`VisionFlow.Data`、`VisionFlow.Algorithms`、`VisionFlow.Engine`、`VisionFlow.Sdk`，当前版本 `1.1.0`；包关系、安装与发布流程见“源码仓库与 NuGet 包”。
 - 发布示例（nuget.org 需要账号对应的 API Key；私有源把 `-Source` 换成自己的索引地址）：
 
 ```powershell

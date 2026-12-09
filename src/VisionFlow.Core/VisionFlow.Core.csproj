@@ -8,7 +8,7 @@
     <RootNamespace>VisionFlow.Core</RootNamespace>
     <AssemblyName>VisionFlow.Core</AssemblyName>
     <PackageId>VisionFlow.Core</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>VisualStudio</Authors>
     <Description>VisionFlow 核心模型、DAG 调度与运行引擎接口。</Description>
     <RepositoryType>git</RepositoryType>

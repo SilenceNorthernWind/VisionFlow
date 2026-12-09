@@ -9,7 +9,7 @@
     <AssemblyName>VisionFlow.Sdk</AssemblyName>
 
     <PackageId>VisionFlow.Sdk</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>VisualStudio</Authors>
     <Description>VisionFlow 视觉工作流 SDK：加载工作流 JSON、运行整条流程或单个节点，并以 VisionResultData 形式返回单个或多个结构化视觉结果。</Description>
     <RepositoryType>git</RepositoryType>
